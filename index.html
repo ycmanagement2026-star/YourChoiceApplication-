@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Choice Application</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .scroll-text { 
+            animation: scroll 15s linear infinite; 
+            will-change: transform; 
+        }
+        @keyframes scroll { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page-enter { animation: fadeSlide 0.2s ease-out; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800 font-sans">
+
+    <div id="forceStopScreen" class="hidden fixed inset-0 bg-white z-50 flex flex-col justify-center items-center p-6 text-center">
+        <h1 class="text-4xl font-bold text-red-600 mb-4">Your Choice Application</h1>
+        <p class="text-xl font-medium text-gray-600">⚠️ এখন পরিষেবা বন্ধ আছে।</p>
+    </div>
+
+    <div id="deepLinkContainer" class="hidden fixed inset-0 z-50 bg-white min-h-screen overflow-y-auto shadow-xl p-6 flex flex-col justify-between">
+        <div class="space-y-4 max-w-md mx-auto w-full">
+            <h2 id="deepLinkHeader" class="text-xl font-bold text-blue-600 border-b pb-2">📂 Shared Secure Data</h2>
+            <div id="deepLinkContent" class="bg-gray-50 p-4 rounded-xl border border-gray-300 shadow-inner whitespace-pre-wrap text-sm text-gray-800 font-medium leading-relaxed"></div>
+        </div>
+        <button onclick="closeDeepLinkView()" class="max-w-md mx-auto w-full mt-6 bg-blue-600 text-white font-bold py-3 rounded-lg shadow-md">Return to Application Home 🏠</button>
+    </div>
+
+    <!-- Active Application Form Overlay -->
+    <div id="activeFormContainer" class="hidden fixed inset-0 z-40 bg-gray-100 overflow-y-auto p-4"></div>
+
+    <div id="adminSubmissionsScreen" class="hidden fixed inset-0 z-50 bg-gray-100 min-h-screen overflow-y-auto flex flex-col">
+        <header class="bg-rose-600 text-white p-4 flex justify-between items-center shadow-md sticky top-0 z-10">
+            <h2 id="adminSubmissionsHeader" class="font-bold text-lg truncate pr-2">Submissions</h2>
+            <button onclick="closeAdminSubmissions()" class="bg-white text-rose-600 px-3 py-1 rounded font-bold text-xs shadow">Back 🔙</button>
+        </header>
+        <div id="adminSubmissionsContent" class="p-4 space-y-3 max-w-md mx-auto w-full pb-20"></div>
+    </div>
+
+    <div id="fullToolScreen" class="hidden fixed inset-0 z-[60] bg-white flex flex-col">
+        <header id="fullToolHeader" class="bg-amber-600 text-white p-3 flex justify-between items-center shadow-md">
+            <h2 id="fullToolTitle" class="font-bold text-lg truncate pr-2">Tool Engine</h2>
+            <button onclick="closeFullTool()" class="bg-red-600 text-white px-3 py-1.5 rounded font-bold text-xs shadow shrink-0">Close ❌</button>
+        </header>
+        <iframe id="fullToolIframe" class="w-full flex-grow border-none" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"></iframe>
+    </div>
+
+    <!-- Tool & Game Code View / Edit / Copy / Delete Modal (Office Member Only) -->
+    <div id="toolCodeModal" class="hidden fixed inset-0 z-[55] bg-black/60 flex items-center justify-center p-3">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-amber-600 text-white p-3 flex justify-between items-center">
+                <h3 class="font-bold text-sm">💻 টুল / গেম কোড ও ম্যানেজমেন্ট</h3>
+                <button onclick="closeToolCodeModal()" class="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded text-xs font-bold">✖️</button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-gray-600 mb-1">নাম:</label>
+                        <input type="text" id="modalToolTitle" class="w-full border rounded px-3 py-1.5 text-xs font-bold focus:ring-2 focus:ring-amber-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">ধরন:</label>
+                        <select id="modalToolCategory" class="w-full border rounded px-2 py-1.5 text-xs font-bold bg-white focus:ring-2 focus:ring-amber-400 focus:outline-none">
+                            <option value="tool">🛠️ Tool</option>
+                            <option value="game">🎮 Game</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">সংক্ষিপ্ত গাইড / বিবরণ (ঐচ্ছিক):</label>
+                    <input type="text" id="modalToolGuide" placeholder="কিভাবে ব্যবহার/খেলতে হবে সংক্ষেপে লিখুন..." class="w-full border rounded px-3 py-1.5 text-xs focus:ring-2 focus:ring-amber-400 focus:outline-none">
+                </div>
+                <label class="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs font-bold text-rose-800 cursor-pointer">
+                    <input type="checkbox" id="modalToolOfficeOnly" class="w-4 h-4 accent-rose-600">
+                    <span>🔒 শুধুমাত্র অফিস রুমের মেম্বারদের জন্য (Office Only)</span>
+                </label>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">HTML / JS সোর্স কোড:</label>
+                    <textarea id="modalToolCode" rows="10" class="w-full border rounded p-2 text-xs font-mono bg-gray-900 text-green-400 focus:ring-2 focus:ring-amber-400 focus:outline-none"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="copyToolCodeFromModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg text-xs shadow">📋 কোড কপি করুন</button>
+                    <button onclick="saveToolEditFromModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg text-xs shadow">💾 এডিট সেভ করুন</button>
+                    <button onclick="runToolFromModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 rounded-lg text-xs shadow">▶️ চালান</button>
+                    <button onclick="deleteToolFromModal()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-lg text-xs shadow">🗑️ ডিলিট করুন</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="appContainer" class="max-w-md mx-auto bg-white min-h-screen shadow-lg flex flex-col justify-between relative">
+        
+        <div>
+            <header onclick="goToHomeMenu()" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 text-center font-bold text-xl shadow-md cursor-pointer select-none">
+                 &lt;Your Choice Application&gt;
+            </header>
+
+            <!-- Top Saved Username Banner -->
+            <div id="topUserBanner" class="hidden bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex justify-between items-center text-xs shadow-sm">
+                <div class="flex items-center gap-1.5 font-bold text-emerald-800 truncate pr-2">
+                    <span>👤</span>
+                    <span id="topUserNameDisplay" class="truncate"></span>
+                </div>
+                <button onclick="removeSavedUsername()" class="bg-red-100 hover:bg-red-200 text-red-700 font-bold px-2.5 py-1 rounded border border-red-200 shrink-0 transition">রিমুভ ✖️</button>
+            </div>
+
+            <div id="globalScrollTagContainer" class="bg-red-600 text-white overflow-hidden py-1.5 text-sm font-semibold hidden">
+                <div id="globalScrollTag" class="scroll-text whitespace-nowrap inline-block"></div>
+            </div>
+        </div>
+
+        <main class="flex-grow p-4 overflow-y-auto relative">
+            
+            <!-- Launcher Menu Page -->
+            <div id="homeMenu" class="page-enter space-y-5 my-2">
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-4 text-center shadow-sm">
+                    <h1 class="text-base font-extrabold text-blue-900">✨ স্বাগতম Your Choice অ্যাপে</h1>
+                    <p class="text-xs text-blue-700 mt-1">নিচের যেকোনো অপশনে ট্যাপ করে নির্দিষ্ট পেজে প্রবেশ করুন</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="switchTab('mainTab')" class="bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-6 px-3 rounded-2xl shadow-md hover:shadow-lg transition transform active:scale-95 flex flex-col items-center justify-center gap-2 relative">
+                        <span class="text-3xl">🏠</span>
+                        <span class="text-sm font-extrabold">Home</span>
+                        <span class="text-[10px] font-normal text-emerald-100">Main • Event • Form • Notice</span>
+                    </button>
+
+                    <button onclick="switchTab('toolsTab')" class="bg-gradient-to-br from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold py-6 px-3 rounded-2xl shadow-md hover:shadow-lg transition transform active:scale-95 flex flex-col items-center justify-center gap-2 relative">
+                        <span class="text-3xl">🛠️🎮</span>
+                        <span class="text-sm font-extrabold">Tools &amp; Games</span>
+                        <span class="text-[10px] font-normal text-amber-100">অফলাইন টুলস ও গেমস</span>
+                    </button>
+
+                    <button id="navListPad" onclick="switchTab('listPadTab')" class="bg-gradient-to-br from-purple-500 to-violet-600 hover:from-purple-600 hover:to-violet-700 text-white font-bold py-6 px-3 rounded-2xl shadow-md hover:shadow-lg transition transform active:scale-95 flex flex-col items-center justify-center gap-2 hidden">
+                        <span class="text-3xl">📝</span>
+                        <span class="text-sm font-extrabold">List pad</span>
+                        <span class="text-[10px] font-normal text-purple-100">মেম্বার নোট ও লিস্ট</span>
+                    </button>
+
+                    <button id="navOfficeRoom" onclick="switchTab('officeRoomTab')" class="bg-gradient-to-br from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-bold py-6 px-3 rounded-2xl shadow-md hover:shadow-lg transition transform active:scale-95 flex flex-col items-center justify-center gap-2 hidden">
+                        <span class="text-3xl">🏢</span>
+                        <span class="text-sm font-extrabold">Office room</span>
+                        <span class="text-[10px] font-normal text-rose-100">অ্যাডমিন কন্ট্রোল রুম</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Page 1: Home / Main Section -->
+            <div id="mainTab" class="tab-content hidden page-enter space-y-4">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h2 class="text-lg font-bold text-emerald-600 flex items-center gap-1.5">🏠 Home (Main)</h2>
+                    <button onclick="goToHomeMenu()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 px-3 py-1 rounded-lg text-xs font-bold shadow-sm transition">⬅️ ফিরে যান</button>
+                </div>
+                
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 shadow-sm">
+                    <div id="loginForm">
+                        <label class="block text-xs font-bold uppercase text-gray-500 mb-1">User Name :</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="usernameInput" placeholder="এখানে নাম লিখুন..." class="flex-grow border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <button onclick="handleLogin()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold">Enter ➡️</button>
+                        </div>
+                    </div>
+                    <div id="userSavedBox" class="hidden flex justify-between items-center">
+                        <span class="text-sm font-bold text-emerald-700 truncate pr-2">👤 স্বাগতম, <span id="inlineUserName"></span></span>
+                        <button onclick="removeSavedUsername()" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-xs font-bold shrink-0">রিমুভ ✖️</button>
+                    </div>
+                    <div id="logoutForm" class="hidden flex justify-between items-center">
+                        <span class="text-sm font-bold text-green-600 flex items-center gap-1">🟢 Office Member Active</span>
+                        <button onclick="handleLogout()" class="bg-red-600 text-white px-3 py-1 rounded text-xs font-bold uppercase tracking-wide">Log out 🚪</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                    <button onclick="showMainSub('subEvent')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold p-3 rounded-xl text-center relative shadow-sm transition">📅 A. Event</button>
+                    <button id="appMenuBtn" onclick="showMainSub('subApplication')" class="bg-orange-100 hover:bg-orange-200 text-orange-800 font-bold p-3 rounded-xl text-center relative shadow-sm transition">
+                        📄 B. Application
+                        <span id="appMenuBadge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full animate-pulse border border-white">New</span>
+                    </button>
+                    <button onclick="showMainSub('subLink')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold p-3 rounded-xl text-center shadow-sm transition">🔗 C. Link</button>
+                    <button onclick="showMainSub('subNotice')" class="bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold p-3 rounded-xl text-center shadow-sm transition">📢 D. Notice Board</button>
+                </div>
+
+                <div id="mainSubContents" class="bg-white border rounded-xl p-3 min-h-[180px] shadow-sm">
+                    <div id="subEvent" class="sub-tab hidden space-y-2">
+                        <h3 class="font-bold text-sm text-gray-700">📅 Active Events:</h3>
+                        <div id="mainEventList" class="space-y-2 text-xs"></div>
+                    </div>
+                    <div id="subApplication" class="sub-tab hidden space-y-3">
+                        <h3 class="font-bold text-sm text-gray-700">📄 Fill Application:</h3>
+                        <div id="appFormSelector" class="space-y-2"></div>
+                    </div>
+                    <div id="subLink" class="sub-tab hidden space-y-2">
+                        <h3 class="font-bold text-sm text-gray-700">🔗 Published Links:</h3>
+                        <div id="mainLinkList" class="space-y-1 text-xs"></div>
+                    </div>
+                    <div id="subNotice" class="sub-tab hidden">
+                        <h3 class="font-bold text-sm text-gray-700 mb-2">📢 Active Notice:</h3>
+                        <div id="mainNoticeBox" class="bg-yellow-50 p-3 border border-yellow-200 rounded-lg text-sm whitespace-pre-wrap leading-relaxed"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page 2: Tools & Games (Grid / Guide Card Format) -->
+            <div id="toolsTab" class="tab-content hidden page-enter space-y-4">
+                <div class="flex justify-between items-center border-b pb-2 gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button onclick="goToHomeMenu()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0">⬅️</button>
+                        <h2 class="text-base font-bold text-amber-600 truncate">🛠️🎮 Tools &amp; Games</h2>
+                    </div>
+                    <span id="watermelonStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">🍉 WatermelonDB Ready</span>
+                </div>
+
+                <!-- Category Filter & Search -->
+                <div class="space-y-2">
+                    <input type="text" id="toolSearchInput" oninput="renderToolsUI(window.toolsDataCache)" placeholder="🔍 টুল বা গেমের নাম দিয়ে খুঁজুন..." class="w-full border border-amber-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <div class="flex gap-2 text-xs font-bold">
+                        <button onclick="setToolsFilter('all')" id="filterAllBtn" class="flex-1 py-1.5 rounded-xl bg-amber-600 text-white shadow-sm transition">✨ সবগুলো</button>
+                        <button onclick="setToolsFilter('tool')" id="filterToolBtn" class="flex-1 py-1.5 rounded-xl bg-gray-100 text-gray-700 border border-gray-200 transition">🛠️ Tools</button>
+                        <button onclick="setToolsFilter('game')" id="filterGameBtn" class="flex-1 py-1.5 rounded-xl bg-gray-100 text-gray-700 border border-gray-200 transition">🎮 Games</button>
+                    </div>
+                </div>
+
+                <!-- Grid / Guide Cards Container -->
+                <div id="toolsListContainer" class="grid grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Page 3: List Pad -->
+            <div id="listPadTab" class="tab-content hidden page-enter space-y-4">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h2 class="text-lg font-bold text-purple-600">📝 Member List Pad</h2>
+                    <button onclick="goToHomeMenu()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 px-3 py-1 rounded-lg text-xs font-bold shadow-sm transition">⬅️ ফিরে যান</button>
+                </div>
+                <div class="space-y-2">
+                    <input type="text" id="padPageSearch" oninput="searchPadPages()" placeholder="🔍 পেজ বা যেকোনো শব্দের অংশ দিয়ে সব পেজে খুঁজুন..." class="w-full border rounded px-3 py-1.5 text-sm">
+                    <div class="flex gap-2">
+                        <input type="text" id="newPageTitle" placeholder="নতুন পেজের নাম..." class="flex-grow border rounded px-3 py-1.5 text-sm">
+                        <button onclick="createNewPadPage()" class="bg-purple-600 text-white px-4 py-1.5 rounded text-sm font-semibold">Create ➕</button>
+                    </div>
+                </div>
+                <div id="padPageTabs" class="flex gap-2 overflow-x-auto pb-2 border-b text-xs font-bold"></div>
+
+                <!-- Global Search Results Across All Notepad Pages -->
+                <div id="globalPadSearchResults" class="hidden bg-purple-50 border border-purple-200 rounded-lg p-3 space-y-2">
+                    <h4 class="text-xs font-bold text-purple-800">🔎 সব পেজ জুড়ে পাওয়া লাইনসমূহ:</h4>
+                    <ul id="globalPadSearchList" class="space-y-1.5 max-h-56 overflow-y-auto"></ul>
+                </div>
+                
+                <div id="activePadPageArea" class="hidden space-y-3 bg-gray-50 p-3 rounded-lg border">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h3 id="activePageHeaderTitle" class="font-bold text-purple-700"></h3>
+                        <div class="flex gap-2">
+                            <button onclick="copyFullPadPage()" class="bg-blue-500 text-white text-xs font-bold px-2 py-1 rounded">Copy 📋</button>
+                            <button onclick="deleteFullPadPage()" class="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded">Delete 🗑️</button>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="padItemSearch" oninput="searchPadItems()" placeholder="🔍 শব্দ বা শব্দের অংশ লিখে এই পেজের লাইন খুঁজুন..." class="flex-grow border rounded px-2 py-1.5 text-xs">
+                    </div>
+                    <div class="flex gap-2">
+                        <textarea id="newPadLineInput" rows="2" placeholder="নতুন লাইন লিখুন (এন্টার দিয়ে নতুন লাইন, Save বাটনে ক্লিক করে যোগ করুন)..." class="flex-grow border rounded px-2 py-1 text-xs resize-y"></textarea>
+                        <button onclick="addPadLine()" class="bg-green-600 text-white text-xs font-bold px-3 py-1 rounded">Save 💾</button>
+                    </div>
+                    <div id="duplicateWarning" class="hidden text-red-600 font-extrabold text-lg bg-red-100 p-2 rounded text-center animate-pulse">⚠️ আগেই উপস্থিত আছে!</div>
+                    <ul id="padItemsList" class="space-y-1.5 max-h-80 overflow-y-auto pr-1"></ul>
+                </div>
+            </div>
+
+            <!-- Page 4: Office Room -->
+            <div id="officeRoomTab" class="tab-content hidden page-enter space-y-6">
+                <div class="flex justify-between items-center border-b pb-2">
+                    <h2 class="text-lg font-bold text-rose-600">🏢 Office Administration Room</h2>
+                    <button onclick="goToHomeMenu()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 px-3 py-1 rounded-lg text-xs font-bold shadow-sm transition">⬅️ ফিরে যান</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-gray-700">1. Add Live Tool &amp; Game Engine 🛠️🎮</h3>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="text" id="toolTitle" placeholder="টুল বা গেমের নাম..." class="col-span-2 border rounded px-2 py-1.5 text-xs">
+                        <select id="toolCategory" class="border rounded px-2 py-1.5 text-xs font-bold bg-white">
+                            <option value="tool">🛠️ Tool</option>
+                            <option value="game">🎮 Game</option>
+                        </select>
+                    </div>
+                    <input type="text" id="toolGuide" placeholder="সংক্ষিপ্ত গাইড বা বিবরণ (ঐচ্ছিক - যেমন: সংখ্যা মিলিয়ে খেলুন)..." class="w-full border rounded px-2 py-1.5 text-xs">
+                    <label class="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5 text-xs font-bold text-rose-800 cursor-pointer">
+                        <input type="checkbox" id="toolOfficeOnly" class="w-4 h-4 accent-rose-600">
+                        <span>🔒 শুধুমাত্র অফিস রুমের মেম্বাররা ওপেন করতে পারবে (Office Only)</span>
+                    </label>
+                    <textarea id="toolCode" rows="5" placeholder="এখানে পূর্ণাঙ্গ HTML/JS কোড দিন (যত ইচ্ছা বড় কোড দিতে পারেন)..." class="w-full border rounded px-2 py-1.5 text-xs font-mono bg-gray-900 text-green-400"></textarea>
+                    <button onclick="addCustomTool()" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Publish Tool / Game 🚀</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-gray-700">2. Add Application Form 📄</h3>
+                    <input type="text" id="formTitle" placeholder="অ্যাপ্লিকেশন ফর্মের শিরোনাম..." class="w-full border rounded px-2 py-1.5 text-xs">
+                    
+                    <div class="p-2 border rounded bg-gray-50 space-y-2 mt-2">
+                        <h4 class="font-bold text-xs text-gray-600">ফর্মের অপশন তৈরি করুন (আপনার পছন্দমতো সাজান):</h4>
+                        <div id="dynamicAdminFields" class="space-y-1"></div>
+                        <div class="space-y-2 text-xs pt-2 border-t">
+                            <input type="text" id="adminFieldName" placeholder="নতুন ফিল্ডের নাম (যেমন: জেলা বা বিভাগ)..." class="w-full border rounded px-2 py-1.5">
+                            <div class="flex gap-2">
+                                <select id="adminFieldType" onchange="toggleAdminOptionsBox()" class="flex-grow border rounded px-2 py-1.5 bg-white">
+                                    <option value="mandatory">আবশ্যিক লেখা (Mandatory)</option>
+                                    <option value="optional">ঐচ্ছিক লেখা (Optional)</option>
+                                    <option value="select_mandatory">একাধিক অপশন (১০-২০টি) থেকে ১টি বাছাই - আবশ্যিক</option>
+                                    <option value="select_optional">একাধিক অপশন (১০-২০টি) থেকে ১টি বাছাই - ঐচ্ছিক</option>
+                                    <option value="office">অফিস (Office Only)</option>
+                                </select>
+                                <button onclick="addFormField()" class="bg-blue-600 text-white px-3 py-1.5 rounded font-bold shrink-0">Add</button>
+                            </div>
+
+                            <!-- Multiple Options Builder (10-20 Options) -->
+                            <div id="adminOptionsBox" class="hidden bg-blue-50 border border-blue-200 rounded p-2 space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-bold text-blue-800 text-[11px]">📋 অপশন লিস্ট তৈরি করুন (সর্বোচ্চ ২০টি):</span>
+                                    <span id="optionCountBadge" class="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">0 / 20</span>
+                                </div>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="singleOptionInput" placeholder="একটি অপশন লিখে + চাপুন..." class="flex-grow border rounded px-2 py-1 text-xs bg-white">
+                                    <button onclick="addSingleOption()" class="bg-blue-600 text-white px-2.5 py-1 rounded font-bold text-xs shrink-0">+ যোগ</button>
+                                </div>
+                                <div>
+                                    <textarea id="bulkOptionsInput" rows="3" placeholder="অথবা একসাথে ১০-২০টি অপশন প্রতি লাইনে/কমা দিয়ে লিখে 'একসাথে যোগ' চাপুন..." class="w-full border rounded px-2 py-1 text-[11px] bg-white"></textarea>
+                                    <button onclick="addBulkOptions()" class="mt-1 bg-indigo-600 text-white px-2.5 py-1 rounded font-bold text-[10px]">📥 একসাথে অপশন যোগ করুন</button>
+                                </div>
+                                <div id="tempOptionsList" class="flex flex-wrap gap-1 pt-1"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-xs pt-1">
+                        <label class="block font-semibold text-gray-600">ফর্ম ডিলিট হওয়ার তারিখ (Expiry Date):</label>
+                        <input type="date" id="formExpiryDate" class="border rounded px-2 py-1.5 mt-0.5">
+                    </div>
+
+                    <textarea id="formDescription" rows="3" placeholder="বিবৃতি বা নির্দেশনাবলী (ঐচ্ছিক)..." class="w-full border rounded px-2 py-1.5 text-xs mt-1"></textarea>
+                    <button onclick="createApplicationForm()" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded mt-2">Publish Form 🚀</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-gray-700">3. Add Link 🔗</h3>
+                    <input type="text" id="linkTitle" placeholder="লিংকের নাম..." class="w-full border rounded px-2 py-1.5 text-xs">
+                    <input type="url" id="linkUrl" placeholder="https://example.com" class="w-full border rounded px-2 py-1.5 text-xs">
+                    <button onclick="publishLink()" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Publish Link 🔗</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-gray-700">4. Add Scroll Tag 📢</h3>
+                    <textarea id="scrollTagInput" rows="2" placeholder="নতুন স্ক্রোল মেসেজ (এন্টার দিয়ে নতুন লাইন)..." class="w-full border rounded px-2 py-1.5 text-xs"></textarea>
+                    <button onclick="updateScrollTag()" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Set Active Tag 🔁</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-gray-700">5. Add Notice Board 📋</h3>
+                    <textarea id="noticeInput" rows="4" placeholder="নোটিশ বোর্ড এর লেখা (এন্টার দিয়ে নতুন লাইন)..." class="w-full border rounded px-2 py-1.5 text-xs"></textarea>
+                    <button onclick="updateNoticeBoard()" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Update Notice 🔁</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-gray-700">6. Add Event 📅</h3>
+                    <input type="text" id="eventTitle" placeholder="ইভেন্টের নাম..." class="w-full border rounded px-2 py-1.5 text-xs">
+                    <textarea id="eventDescription" rows="3" placeholder="সংক্ষিপ্ত বিবরণ (এন্টার দিয়ে নতুন লাইন)..." class="w-full border rounded px-2 py-1.5 text-xs"></textarea>
+                    <div class="text-xs">
+                        <label class="block font-semibold">শেষ তারিখ (Last Date):</label>
+                        <input type="date" id="eventLastDate" class="border rounded px-2 py-1.5">
+                    </div>
+                    <button onclick="publishEvent()" class="bg-rose-600 text-white text-xs font-bold px-3 py-1.5 rounded">Publish Event 📅</button>
+                </div>
+
+                <div class="bg-white p-3 border rounded-lg space-y-3 shadow-sm">
+                    <h3 class="font-bold text-sm text-red-700">7. Receive Application &amp; Processing 📨</h3>
+                    <div id="receiveAppsDashboard" class="space-y-3 text-xs"></div>
+                </div>
+
+                <div class="bg-red-50 p-3 border-2 border-red-500 rounded-lg space-y-2 shadow-sm">
+                    <h3 class="font-bold text-sm text-red-700">8. Emergency Force Stop System 🛑</h3>
+                    <div class="text-xs space-y-1">
+                        <label class="block font-semibold">কত ঘণ্টা বন্ধ রাখতে চান? (সর্বোচ্চ ২৪ ঘণ্টা):</label>
+                        <input type="number" id="forceStopHours" min="1" max="24" value="1" class="border rounded px-2 py-1.5 w-20"> ঘণ্টা
+                    </div>
+                    <button onclick="triggerForceStop()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-4 py-2 rounded shadow">Activate Force Stop NOW 🛑</button>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="bg-gray-800 text-gray-400 text-center py-2 text-xs font-bold border-t mt-auto">
+            &lt;Your Choice Application&gt;
+        </footer>
+    </div>
+
+    <script type="module">
+        // Global state
+        window.db = null;
+        window.fbApi = null;
+        window.watermelonDb = null;
+        window.currentTab = null;
+        window.toolsFilter = 'all';
+        window.isOfficeMember = false;
+        window.activePadPageKey = null;
+        window.pendingEditItemKey = null;
+        window.activeListeners = {}; 
+        window.isForceStopped = false;
+        window.tempFormFields = [];
+        window.tempFieldOptions = [];
+        window.toolsDataCache = {};
+        window.formStructuresCache = {};
+        window.listPadCache = {};
+        window.currentActiveAdminFormKey = null;
+        window.activeModalToolKey = null;
+
+        function escapeHTML(str) {
+            if (!str && str !== 0) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+
+        function sanitizeFirebaseKey(key) {
+            return String(key || 'field')
+                .replace(/\./g, '․')
+                .replace(/\//g, '∕')
+                .replace(/#/g, '＃')
+                .replace(/\$/g, '＄')
+                .replace(/\[/g, '（')
+                .replace(/\]/g, '）')
+                .trim() || 'field';
+        }
+
+        function toArraySafe(val) {
+            if (!val) return [];
+            return Array.isArray(val) ? val : Object.values(val);
+        }
+
+        function escapeRegExp(str) {
+            return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        function highlightText(text, query) {
+            const safeText = escapeHTML(text);
+            if (!query) return safeText;
+            const regex = new RegExp(`(${escapeRegExp(escapeHTML(query))})`, 'gi');
+            return safeText.replace(regex, '<mark class="bg-yellow-300 text-black px-0.5 rounded">$1</mark>');
+        }
+
+        function resolveToolCategory(item) {
+            if (item && (item.category === 'game' || item.category === 'tool')) {
+                return item.category;
+            }
+            if (item && item.title && /(\bgame\b|\bgames\b|গেম|গেমস)/i.test(item.title)) {
+                return 'game';
+            }
+            return 'tool';
+        }
+
+        // --- IndexedDB Backup Store (Fallback when offline & CDN uncached) ---
+        const IDB_NAME = 'YourChoiceOfflineFallbackDB';
+        const IDB_STORE = 'tools_backup';
+        function idbOpen() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+                        req.result.createObjectStore(IDB_STORE, { keyPath: 'key' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        async function idbSaveTools(toolsObj) {
+            try {
+                localStorage.setItem('offline_tools_cache', JSON.stringify(toolsObj));
+                const idb = await idbOpen();
+                const tx = idb.transaction(IDB_STORE, 'readwrite');
+                const store = tx.objectStore(IDB_STORE);
+                store.clear();
+                Object.keys(toolsObj).forEach(k => {
+                    store.put({
+                        key: k,
+                        title: toolsObj[k].title || '',
+                        code: toolsObj[k].code || '',
+                        category: resolveToolCategory(toolsObj[k]),
+                        guide: toolsObj[k].guide || '',
+                        officeOnly: Boolean(toolsObj[k].officeOnly)
+                    });
+                });
+            } catch (e) { console.warn('IDB backup save error:', e); }
+        }
+        async function idbLoadTools() {
+            try {
+                const idb = await idbOpen();
+                return await new Promise((resolve) => {
+                    const tx = idb.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).getAll();
+                    req.onsuccess = () => {
+                        const out = {};
+                        (req.result || []).forEach(r => {
+                            out[r.key] = {
+                                title: r.title,
+                                code: r.code,
+                                category: resolveToolCategory(r),
+                                guide: r.guide || '',
+                                officeOnly: Boolean(r.officeOnly)
+                            };
+                        });
+                        resolve(out);
+                    };
+                    req.onerror = () => resolve({});
+                });
+            } catch (e) {
+                const raw = localStorage.getItem('offline_tools_cache');
+                return raw ? JSON.parse(raw) : {};
+            }
+        }
+
+        // --- WatermelonDB Setup (Offline Tools & Games Engine) ---
+        async function initWatermelonDB() {
+            const badge = document.getElementById('watermelonStatusBadge');
+            try {
+                const wmCore = await import('https://esm.sh/@nozbe/watermelondb@0.28.0');
+                const wmLokiMod = await import('https://esm.sh/@nozbe/watermelondb@0.28.0/adapters/lokijs');
+                const { Database, appSchema, tableSchema, Model } = wmCore;
+                const LokiJSAdapter = wmLokiMod.default || wmLokiMod.LokiJSAdapter;
+
+                const schema = appSchema({
+                    version: 1,
+                    tables: [
+                        tableSchema({
+                            name: 'tools',
+                            columns: [
+                                { name: 'tool_key', type: 'string', isIndexed: true },
+                                { name: 'title', type: 'string' },
+                                { name: 'code', type: 'string' },
+                                { name: 'category', type: 'string' },
+                                { name: 'guide', type: 'string' },
+                                { name: 'office_only', type: 'boolean' },
+                                { name: 'updated_at', type: 'number' },
+                            ]
+                        })
+                    ]
+                });
+
+                class ToolModel extends Model {
+                    static table = 'tools';
+                    get toolKey() { return this._getRaw('tool_key'); }
+                    set toolKey(val) { this._setRaw('tool_key', val); }
+                    get title() { return this._getRaw('title'); }
+                    set title(val) { this._setRaw('title', val); }
+                    get code() { return this._getRaw('code'); }
+                    set code(val) { this._setRaw('code', val); }
+                    get category() { return this._getRaw('category'); }
+                    set category(val) { this._setRaw('category', val); }
+                    get guide() { return this._getRaw('guide'); }
+                    set guide(val) { this._setRaw('guide', val); }
+                    get officeOnly() { return Boolean(this._getRaw('office_only')); }
+                    set officeOnly(val) { this._setRaw('office_only', Boolean(val)); }
+                    get updatedAt() { return this._getRaw('updated_at'); }
+                    set updatedAt(val) { this._setRaw('updated_at', val); }
+                }
+
+                const adapter = new LokiJSAdapter({
+                    schema,
+                    dbName: 'your_choice_watermelon_db_v3',
+                    useWebWorker: false,
+                    useIncrementalIndexedDB: true,
+                    onSetUpError: (err) => console.error('WatermelonDB Setup Error:', err)
+                });
+
+                window.watermelonDb = new Database({
+                    adapter,
+                    modelClasses: [ToolModel]
+                });
+
+                if (badge) {
+                    badge.textContent = navigator.onLine ? '🍉 WatermelonDB Synced' : '🍉 WatermelonDB Offline Mode';
+                }
+                return true;
+            } catch (err) {
+                console.warn('WatermelonDB fallback active:', err);
+                if (badge) badge.textContent = '📦 Offline Cache Mode';
+                return false;
+            }
+        }
+
+        async function syncToolsToWatermelon(toolsObj) {
+            await idbSaveTools(toolsObj);
+            if (!window.watermelonDb) return;
+            try {
+                const toolsCol = window.watermelonDb.get('tools');
+                const existing = await toolsCol.query().fetch();
+                const existingMap = {};
+                existing.forEach(rec => { existingMap[rec.toolKey] = rec; });
+
+                await window.watermelonDb.write(async () => {
+                    const ops = [];
+                    const keys = Object.keys(toolsObj || {});
+                    keys.forEach(k => {
+                        const item = toolsObj[k];
+                        const cat = resolveToolCategory(item);
+                        const guideTxt = item.guide || '';
+                        const isOffice = Boolean(item.officeOnly);
+                        if (existingMap[k]) {
+                            if (
+                                existingMap[k].title !== item.title ||
+                                existingMap[k].code !== item.code ||
+                                existingMap[k].category !== cat ||
+                                existingMap[k].guide !== guideTxt ||
+                                Boolean(existingMap[k].officeOnly) !== isOffice
+                            ) {
+                                ops.push(existingMap[k].prepareUpdate(rec => {
+                                    rec.title = item.title;
+                                    rec.code = item.code;
+                                    rec.category = cat;
+                                    rec.guide = guideTxt;
+                                    rec.officeOnly = isOffice;
+                                    rec.updatedAt = Date.now();
+                                }));
+                            }
+                            delete existingMap[k];
+                        } else {
+                            ops.push(toolsCol.prepareCreate(rec => {
+                                rec.toolKey = k;
+                                rec.title = item.title;
+                                rec.code = item.code;
+                                rec.category = cat;
+                                rec.guide = guideTxt;
+                                rec.officeOnly = isOffice;
+                                rec.updatedAt = Date.now();
+                            }));
+                        }
+                    });
+                    Object.values(existingMap).forEach(rec => {
+                        ops.push(rec.prepareDestroyPermanently());
+                    });
+                    if (ops.length > 0) await window.watermelonDb.batch(...ops);
+                });
+            } catch (e) { console.warn('Watermelon sync error:', e); }
+        }
+
+        async function loadToolsFromWatermelon() {
+            if (window.watermelonDb) {
+                try {
+                    const records = await window.watermelonDb.get('tools').query().fetch();
+                    if (records && records.length > 0) {
+                        const out = {};
+                        records.forEach(r => {
+                            out[r.toolKey] = {
+                                title: r.title,
+                                code: r.code,
+                                category: resolveToolCategory({ title: r.title, category: r.category }),
+                                guide: r.guide || '',
+                                officeOnly: Boolean(r.officeOnly)
+                            };
+                        });
+                        return out;
+                    }
+                } catch (e) { console.warn('Watermelon read error:', e); }
+            }
+            return await idbLoadTools();
+        }
+
+        // --- Keyboard Shortcuts ---
+        document.getElementById('usernameInput').addEventListener('keydown', e => { 
+            if (e.key === 'Enter') { e.preventDefault(); handleLogin(); } 
+        });
+        document.getElementById('adminFieldName').addEventListener('keydown', e => { 
+            if (e.key === 'Enter') { e.preventDefault(); addFormField(); } 
+        });
+        document.getElementById('singleOptionInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); addSingleOption(); }
+        });
+
+        window.addEventListener('online', () => {
+            const badge = document.getElementById('watermelonStatusBadge');
+            if (badge && window.watermelonDb) badge.textContent = '🍉 WatermelonDB Synced';
+        });
+        window.addEventListener('offline', () => {
+            const badge = document.getElementById('watermelonStatusBadge');
+            if (badge) badge.textContent = window.watermelonDb ? '🍉 WatermelonDB Offline Mode' : '📦 Offline Cache Mode';
+        });
+
+        // --- Page Navigation (Separate Pages for Home, Tools & Games, List Pad, Office Room) ---
+        window.goToHomeMenu = function() {
+            if(window.isForceStopped && !window.isOfficeMember) return;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('activeFormContainer').classList.add('hidden');
+            document.getElementById('homeMenu').classList.remove('hidden');
+            window.currentTab = null;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.switchTab = function(tabId) {
+            if(window.isForceStopped && !window.isOfficeMember) return;
+            document.getElementById('homeMenu').classList.add('hidden');
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('activeFormContainer').classList.add('hidden');
+            document.getElementById(tabId).classList.remove('hidden');
+            window.currentTab = tabId;
+            if(tabId === 'mainTab') showMainSub('subEvent'); 
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.showMainSub = function(subId) {
+            if(window.isForceStopped && !window.isOfficeMember) return;
+            document.querySelectorAll('.sub-tab').forEach(el => el.classList.add('hidden'));
+            document.getElementById(subId).classList.remove('hidden');
+        };
+
+        // --- Saved Username UI ---
+        window.refreshUsernameUI = function() {
+            const savedName = localStorage.getItem('saved_username');
+            const banner = document.getElementById('topUserBanner');
+            const bannerName = document.getElementById('topUserNameDisplay');
+            const loginForm = document.getElementById('loginForm');
+            const userSavedBox = document.getElementById('userSavedBox');
+            const inlineUserName = document.getElementById('inlineUserName');
+            const logoutForm = document.getElementById('logoutForm');
+
+            if (window.isOfficeMember) {
+                loginForm.classList.add('hidden');
+                userSavedBox.classList.add('hidden');
+                logoutForm.classList.remove('hidden');
+                if (savedName) {
+                    banner.classList.remove('hidden');
+                    bannerName.textContent = `${savedName} (Office Member)`;
+                } else {
+                    banner.classList.add('hidden');
+                }
+                return;
+            }
+
+            logoutForm.classList.add('hidden');
+            if (savedName) {
+                banner.classList.remove('hidden');
+                bannerName.textContent = savedName;
+                loginForm.classList.add('hidden');
+                userSavedBox.classList.remove('hidden');
+                inlineUserName.textContent = savedName;
+            } else {
+                banner.classList.add('hidden');
+                userSavedBox.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+            }
+        };
+
+        window.handleLogin = function() {
+            const input = document.getElementById('usernameInput').value.trim();
+            if(!input) return;
+            if(input === '20091307') {
+                localStorage.setItem('_office_token', 'auth_v1_8cf7a2');
+                document.getElementById('usernameInput').value = '';
+                activateOfficePrivileges();
+                alert('🔑 Office Room অ্যাক্সেস গ্র্যান্টেড!');
+            } else {
+                localStorage.setItem('saved_username', input);
+                document.getElementById('usernameInput').value = '';
+                refreshUsernameUI();
+                alert('✓ স্বাগতম, ' + input + '! আপনার নাম ডিভাইসে সেভ করা হয়েছে।');
+            }
+        };
+
+        window.removeSavedUsername = function() {
+            localStorage.removeItem('saved_username');
+            refreshUsernameUI();
+        };
+
+        window.handleLogout = function() {
+            localStorage.removeItem('_office_token');
+            window.isOfficeMember = false;
+            document.getElementById('navListPad').classList.add('hidden');
+            document.getElementById('navOfficeRoom').classList.add('hidden');
+            document.getElementById('activePadPageArea').classList.add('hidden');
+            closeFullTool();
+            closeToolCodeModal();
+            closeAdminSubmissions();
+            refreshUsernameUI();
+            renderToolsUI(window.toolsDataCache);
+            goToHomeMenu();
+            detachAllActiveListeners();
+            setupLiveListeners();
+        };
+
+        function activateOfficePrivileges() {
+            window.isOfficeMember = true;
+            document.getElementById('navListPad').classList.remove('hidden');
+            document.getElementById('navOfficeRoom').classList.remove('hidden');
+            refreshUsernameUI();
+            renderToolsUI(window.toolsDataCache);
+            if (window.db) {
+                setupLiveListeners();
+                syncListPadTabs();
+            }
+        }
+
+        function detachAllActiveListeners() {
+            Object.keys(window.activeListeners).forEach(key => {
+                if(typeof window.activeListeners[key] === 'function') {
+                    window.activeListeners[key]();
+                }
+                delete window.activeListeners[key];
+            });
+        }
+
+        function setupLiveListeners() {
+            if (!window.db || !window.fbApi) return;
+            if (window.isForceStopped && !window.isOfficeMember) return;
+            const { ref, onValue, remove } = window.fbApi;
+            const db = window.db;
+
+            detachAllActiveListeners();
+
+            // Force Stop Listener
+            window.activeListeners['force_stop'] = onValue(ref(db, 'system_control/force_stop'), (snapshot) => {
+                const data = snapshot.val();
+                if(data && data.untilTimestamp > Date.now()) {
+                    window.isForceStopped = true;
+                    if(!window.isOfficeMember) {
+                        document.getElementById('forceStopScreen').classList.remove('hidden');
+                        document.getElementById('appContainer').classList.add('hidden');
+                        return; 
+                    }
+                } else {
+                    window.isForceStopped = false;
+                    document.getElementById('forceStopScreen').classList.add('hidden');
+                    document.getElementById('appContainer').classList.remove('hidden');
+                }
+            });
+
+            // Scroll Tag
+            window.activeListeners['scroll_tag'] = onValue(ref(db, 'system_control/scroll_tag'), (snapshot) => {
+                const text = snapshot.val();
+                const container = document.getElementById('globalScrollTagContainer');
+                if(text) {
+                    document.getElementById('globalScrollTag').innerText = text;
+                    container.classList.remove('hidden');
+                } else {
+                    container.classList.add('hidden');
+                }
+            });
+
+            // Notice Board
+            window.activeListeners['notice_board'] = onValue(ref(db, 'system_control/notice_board'), (snapshot) => {
+                document.getElementById('mainNoticeBox').innerText = snapshot.val() || "কোনো নোটিশ নেই।";
+            });
+
+            // Links
+            window.activeListeners['links'] = onValue(ref(db, 'links'), (snapshot) => {
+                const data = snapshot.val();
+                const container = document.getElementById('mainLinkList');
+                container.innerHTML = '';
+                if(data) {
+                    Object.keys(data).forEach(key => {
+                        const item = data[key];
+                        container.innerHTML += `
+                            <div class="flex justify-between items-center bg-gray-50 p-2 rounded my-1 border shadow-sm">
+                                <a href="${escapeHTML(item.url)}" target="_blank" class="text-blue-600 font-bold underline break-all">${escapeHTML(item.title)} 🔗</a>
+                                ${window.isOfficeMember ? `<button onclick="deleteData('links/${key}')" class="text-red-500 font-bold ml-2">🗑️</button>` : ''}
+                            </div>`;
+                    });
+                }
+            });
+
+            // Events (Newest First)
+            window.activeListeners['events'] = onValue(ref(db, 'events'), (snapshot) => {
+                const data = snapshot.val();
+                const container = document.getElementById('mainEventList');
+                container.innerHTML = '';
+                if(data) {
+                    let eventsArr = [];
+                    Object.keys(data).forEach(key => {
+                        const item = data[key];
+                        if(!item.lastDate) return;
+                        const expiryDate = new Date(item.lastDate + 'T23:59:59').getTime();
+                        if (isNaN(expiryDate) || expiryDate < Date.now()) {
+                            remove(ref(db, `events/${key}`)).catch(() => {}); 
+                        } else {
+                            eventsArr.push({ key, ...item });
+                        }
+                    });
+                    eventsArr.sort((a,b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    eventsArr.forEach(item => {
+                        container.innerHTML += `
+                            <div class="bg-gray-50 p-3 border rounded shadow-sm space-y-1">
+                                <div class="flex justify-between items-start font-bold text-gray-800">
+                                    <span class="text-sm">${escapeHTML(item.title)}</span>
+                                    <div class="flex gap-2">
+                                        <button onclick="shareEventLink('${item.key}')" class="text-blue-500 text-xs bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Share 🔗</button>
+                                        ${window.isOfficeMember ? `<button onclick="deleteData('events/${item.key}')" class="text-red-500 text-xs bg-red-50 px-2 py-0.5 rounded border border-red-200">🗑️</button>` : ''}
+                                    </div>
+                                </div>
+                                <p class="text-gray-600 text-xs whitespace-pre-wrap">${escapeHTML(item.description)}</p>
+                                <span class="inline-block text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold mt-1">শেষ তারিখ: ${escapeHTML(item.lastDate)}</span>
+                            </div>`;
+                    });
+                } else {
+                    container.innerHTML = '<p class="text-gray-400 text-xs italic">কোনো ইভেন্ট নেই।</p>';
+                }
+            });
+
+            // Form structures
+            window.activeListeners['form_structures'] = onValue(ref(db, 'form_structures'), (snapshot) => {
+                const data = snapshot.val();
+                window.formStructuresCache = data || {};
+                const selector = document.getElementById('appFormSelector');
+                const adminDashboard = document.getElementById('receiveAppsDashboard');
+                selector.innerHTML = '';
+                adminDashboard.innerHTML = '';
+                let hasAnyNewForm = false;
+                
+                if(data) {
+                    let formsArr = [];
+                    Object.keys(data).forEach(key => {
+                        const form = data[key];
+                        if(form.expiryDate){
+                            const expTime = new Date(form.expiryDate + 'T23:59:59').getTime();
+                            if(!isNaN(expTime) && expTime < Date.now()){
+                                remove(ref(db, `form_structures/${key}`)).catch(() => {});
+                                remove(ref(db, `submitted_applications/${key}`)).catch(() => {});
+                                return;
+                            }
+                        }
+                        formsArr.push({ key, ...form });
+                    });
+
+                    formsArr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                    formsArr.forEach(form => {
+                        let isNew = form.timestamp && (Date.now() - form.timestamp < 86400000);
+                        if(isNew) hasAnyNewForm = true;
+
+                        selector.innerHTML += `
+                            <div class="flex gap-2 items-center w-full">
+                                <button onclick="renderActiveForm('${form.key}')" class="flex-grow bg-orange-50 hover:bg-orange-100 p-3 rounded-lg text-left font-bold border border-orange-200 flex justify-between items-center shadow-sm relative overflow-hidden">
+                                    <span class="pr-8">📄 ${escapeHTML(form.title)}</span> 
+                                    <span>➡️</span>
+                                    ${isNew ? `<span class="absolute top-0 right-0 bg-red-500 text-white text-[9px] px-2 py-0.5 rounded-bl-lg font-bold animate-pulse">NEW</span>` : ''}
+                                </button>
+                                <button onclick="shareAppForm('${form.key}')" class="bg-blue-100 hover:bg-blue-200 text-blue-700 p-3 rounded-lg border border-blue-200 shadow-sm" title="Share Form">🔗</button>
+                            </div>`;
+
+                        if(window.isOfficeMember) {
+                            adminDashboard.innerHTML += `
+                                <div class="bg-white p-3 rounded border border-gray-300 shadow-sm flex justify-between items-center">
+                                    <div class="truncate pr-2">
+                                        <h4 class="font-bold text-gray-800 text-sm truncate">${escapeHTML(form.title)}</h4>
+                                        <p class="text-[10px] text-gray-500">ID: ${form.key.substring(0,6)}...</p>
+                                    </div>
+                                    <div class="flex flex-col gap-1 shrink-0">
+                                        <button onclick="openAdminSubmissions('${form.key}')" class="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-3 py-1.5 rounded shadow">View Submissions 📥</button>
+                                        <button onclick="deleteFormStructure('${form.key}')" class="text-red-600 font-bold text-[10px] bg-red-50 border border-red-200 px-2 py-1 rounded">Delete Form 🗑️</button>
+                                    </div>
+                                </div>`;
+                        }
+                    });
+                    document.getElementById('appMenuBadge').classList.toggle('hidden', !hasAnyNewForm);
+                } else {
+                    document.getElementById('appMenuBadge').classList.add('hidden');
+                    selector.innerHTML = '<p class="text-gray-400 text-xs italic">কোনো অ্যাপ্লিকেশন ফর্ম নেই।</p>';
+                    if(window.isOfficeMember) adminDashboard.innerHTML = '<p class="text-gray-400 text-xs italic">কোনো অ্যাপ্লিকেশন ফর্ম নেই।</p>';
+                }
+            });
+
+            // Tools & Games Sync -> WatermelonDB
+            window.activeListeners['tools'] = onValue(ref(db, 'tools'), async (snapshot) => {
+                const data = snapshot.val() || {};
+                window.toolsDataCache = data;
+                renderToolsUI(data);
+                await syncToolsToWatermelon(data);
+            });
+
+            if (window.isOfficeMember) {
+                syncListPadTabs();
+            }
+        }
+
+        // --- Tools & Games Filter + Grid/Guide Card UI ---
+        window.setToolsFilter = function(filterType) {
+            window.toolsFilter = filterType;
+            const btns = {
+                all: document.getElementById('filterAllBtn'),
+                tool: document.getElementById('filterToolBtn'),
+                game: document.getElementById('filterGameBtn')
+            };
+            Object.keys(btns).forEach(k => {
+                if (!btns[k]) return;
+                if (k === filterType) {
+                    btns[k].className = k === 'game'
+                        ? 'flex-1 py-1.5 rounded-xl bg-purple-600 text-white shadow-sm transition'
+                        : 'flex-1 py-1.5 rounded-xl bg-amber-600 text-white shadow-sm transition';
+                } else {
+                    btns[k].className = 'flex-1 py-1.5 rounded-xl bg-gray-100 text-gray-700 border border-gray-200 transition';
+                }
+            });
+            renderToolsUI(window.toolsDataCache);
+        };
+
+        window.renderToolsUI = function(data) {
+            const container = document.getElementById('toolsListContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const searchEl = document.getElementById('toolSearchInput');
+            const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+            const keys = Object.keys(data || {});
+
+            const filteredKeys = keys.filter(key => {
+                const item = data[key];
+                if (!item) return false;
+                if (item.officeOnly && !window.isOfficeMember) return false;
+                const cat = resolveToolCategory(item);
+                if (window.toolsFilter !== 'all' && cat !== window.toolsFilter) return false;
+                if (q) {
+                    const hay = `${item.title || ''} ${item.guide || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (filteredKeys.length === 0) {
+                container.innerHTML = '<p class="col-span-2 text-gray-400 text-xs italic text-center py-8 bg-gray-50 rounded-xl border border-dashed">কোনো টুল বা গেম পাওয়া যায়নি।</p>';
+                return;
+            }
+
+            filteredKeys.forEach(key => {
+                const item = data[key];
+                const isGame = resolveToolCategory(item) === 'game';
+                const isOfficeOnly = Boolean(item.officeOnly);
+                const cardBorder = isGame ? 'border-purple-200 bg-gradient-to-b from-white to-purple-50/40' : 'border-amber-200 bg-gradient-to-b from-white to-amber-50/40';
+                const badgeCls = isGame ? 'bg-purple-100 text-purple-800 border-purple-200' : 'bg-amber-100 text-amber-800 border-amber-200';
+                const iconWrapCls = isGame ? 'bg-gradient-to-br from-purple-100 to-indigo-100 border-purple-200' : 'bg-gradient-to-br from-amber-100 to-orange-100 border-amber-200';
+                const ctaCls = isGame ? 'bg-purple-600 hover:bg-purple-700' : 'bg-amber-500 hover:bg-amber-600';
+
+                container.innerHTML += `
+                    <div class="border ${cardBorder} rounded-2xl p-2.5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2">
+                        <div class="flex justify-between items-center gap-1">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeCls}">
+                                    ${isGame ? '🎮 Game' : '🛠️ Tool'}
+                                </span>
+                                ${isOfficeOnly ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200" title="শুধুমাত্র অফিস মেম্বারদের জন্য">🔒 Office</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="shareToolLink('${key}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center" title="শেয়ার করুন">🔗</button>
+                                ${window.isOfficeMember ? `<button onclick="openToolCodeModal('${key}')" class="bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300 w-6 h-6 rounded-lg text-[9px] font-bold flex items-center justify-center" title="কোড দেখুন / এডিট / কপি / ডিলিট">&lt;/&gt;</button>` : ''}
+                            </div>
+                        </div>
+
+                        <button onclick="openFullTool('${key}')" class="flex-grow flex flex-col items-center justify-center text-center py-2 px-1 rounded-xl hover:bg-white/80 transition group w-full">
+                            <div class="w-12 h-12 rounded-2xl border ${iconWrapCls} flex items-center justify-center text-3xl mb-2 shadow-inner group-hover:scale-105 transition">
+                                ${isGame ? '🎮' : '🛠️'}
+                            </div>
+                            <h3 class="font-bold text-xs text-gray-800 line-clamp-2 leading-snug">${escapeHTML(item.title)}</h3>
+                            ${item.guide ? `<p class="text-[10px] text-gray-500 mt-1 line-clamp-2 leading-tight">${escapeHTML(item.guide)}</p>` : ''}
+                        </button>
+
+                        <button onclick="openFullTool('${key}')" class="w-full py-1.5 rounded-xl text-[11px] font-bold text-white shadow-sm transition ${ctaCls}">
+                            ${isGame ? '▶️ Play' : '🚀 Open'}
+                        </button>
+                    </div>`;
+            });
+        };
+
+        window.openFullTool = function(key) {
+            const tool = window.toolsDataCache[key];
+            if(!tool) { alert('⚠️ টুল বা গেমটি পাওয়া যায়নি!'); return; }
+            if(tool.officeOnly && !window.isOfficeMember) {
+                alert('🔒 এই টুল বা গেমটি শুধুমাত্র অফিস রুমের মেম্বারদের জন্য সংরক্ষিত!');
+                return;
+            }
+            const isGame = resolveToolCategory(tool) === 'game';
+            const header = document.getElementById('fullToolHeader');
+            header.className = isGame
+                ? 'bg-purple-600 text-white p-3 flex justify-between items-center shadow-md'
+                : 'bg-amber-600 text-white p-3 flex justify-between items-center shadow-md';
+            document.getElementById('fullToolTitle').innerText = `${isGame ? '🎮' : '🛠️'} ${tool.title}`;
+            const iframe = document.getElementById('fullToolIframe');
+            const isFullDoc = /^\s*(<!doctype|<html)/i.test(tool.code || '');
+            iframe.srcdoc = isFullDoc
+                ? tool.code
+                : `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="margin:0; padding:0; box-sizing:border-box;">${tool.code}</body></html>`;
+            document.getElementById('fullToolScreen').classList.remove('hidden');
+        };
+
+        window.closeFullTool = function() {
+            document.getElementById('fullToolScreen').classList.add('hidden');
+            document.getElementById('fullToolIframe').srcdoc = '';
+        };
+
+        window.shareToolLink = function(key) {
+            const deepLink = `${window.location.origin}${window.location.pathname}?tool=${key}`;
+            navigator.clipboard.writeText(deepLink).then(() => {
+                alert(`🔗 লিংক কপি হয়েছে:\n${deepLink}`);
+            }).catch(() => {
+                prompt('লিংকটি কপি করুন:', deepLink);
+            });
+        };
+
+        window.openToolCodeModal = function(key) {
+            if (!window.isOfficeMember) {
+                alert('⚠️ শুধুমাত্র অফিস রুমের অ্যাক্সেস থাকলে টুলের কোড দেখা ও এডিট করা যাবে!');
+                return;
+            }
+            const tool = window.toolsDataCache[key];
+            if (!tool) return;
+            window.activeModalToolKey = key;
+            document.getElementById('modalToolTitle').value = tool.title || '';
+            document.getElementById('modalToolCategory').value = resolveToolCategory(tool);
+            document.getElementById('modalToolGuide').value = tool.guide || '';
+            document.getElementById('modalToolOfficeOnly').checked = Boolean(tool.officeOnly);
+            document.getElementById('modalToolCode').value = tool.code || '';
+            document.getElementById('toolCodeModal').classList.remove('hidden');
+        };
+
+        window.closeToolCodeModal = function() {
+            document.getElementById('toolCodeModal').classList.add('hidden');
+            window.activeModalToolKey = null;
+        };
+
+        window.copyToolCodeFromModal = function() {
+            if (!window.isOfficeMember) return;
+            const code = document.getElementById('modalToolCode').value;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('✓ সম্পূর্ণ কোড কপি হয়েছে!');
+            }).catch(() => {
+                const ta = document.getElementById('modalToolCode');
+                ta.select();
+                document.execCommand('copy');
+                alert('✓ সম্পূর্ণ কোড কপি হয়েছে!');
+            });
+        };
+
+        window.saveToolEditFromModal = async function() {
+            if (!window.isOfficeMember) {
+                alert('⚠️ শুধুমাত্র অফিস রুমের অ্যাক্সেস থাকলে এডিট করা যাবে!');
+                return;
+            }
+            if (!navigator.onLine || !window.db || !window.fbApi) {
+                alert('⚠️ এডিট সেভ করতে ইন্টারনেট সংযোগ প্রয়োজন!');
+                return;
+            }
+            const key = window.activeModalToolKey;
+            if (!key) return;
+            const newTitle = document.getElementById('modalToolTitle').value.trim();
+            const newCategory = document.getElementById('modalToolCategory').value;
+            const newGuide = document.getElementById('modalToolGuide').value.trim();
+            const newOfficeOnly = document.getElementById('modalToolOfficeOnly').checked;
+            const newCode = document.getElementById('modalToolCode').value.trim();
+            if (!newTitle || !newCode) {
+                alert('নাম এবং কোড খালি রাখা যাবে না!');
+                return;
+            }
+            const { ref, update } = window.fbApi;
+            const payload = { title: newTitle, category: newCategory, guide: newGuide, officeOnly: newOfficeOnly, code: newCode };
+            await update(ref(window.db, `tools/${key}`), payload);
+            window.toolsDataCache[key] = payload;
+            renderToolsUI(window.toolsDataCache);
+            await syncToolsToWatermelon(window.toolsDataCache);
+            alert('✓ সফলভাবে এডিট ও সেভ করা হয়েছে!');
+            closeToolCodeModal();
+        };
+
+        window.runToolFromModal = function() {
+            const key = window.activeModalToolKey;
+            if (!key) return;
+            closeToolCodeModal();
+            openFullTool(key);
+        };
+
+        window.deleteToolFromModal = async function() {
+            if (!window.isOfficeMember) {
+                alert('⚠️ শুধুমাত্র অফিস রুমের অ্যাক্সেস থাকলে ডিলিট করা যাবে!');
+                return;
+            }
+            if (!navigator.onLine || !window.db || !window.fbApi) {
+                alert('⚠️ ডাটাবেজ থেকে ডিলিট করতে ইন্টারনেট সংযোগ প্রয়োজন!');
+                return;
+            }
+            const key = window.activeModalToolKey;
+            if (!key) return;
+            if (!confirm('আপনি কি নিশ্চিত এটি ডিলিট করতে চান?')) return;
+            const { ref, remove } = window.fbApi;
+            await remove(ref(window.db, `tools/${key}`));
+            delete window.toolsDataCache[key];
+            renderToolsUI(window.toolsDataCache);
+            await syncToolsToWatermelon(window.toolsDataCache);
+            closeToolCodeModal();
+            alert('🗑️ ডাটাবেজ থেকে স্থায়ীভাবে ডিলিট করা হয়েছে।');
+        };
+
+        // --- Office Submissions ---
+        window.openAdminSubmissions = function(formKey) {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, onValue, remove, get } = window.fbApi;
+            const db = window.db;
+            window.currentActiveAdminFormKey = formKey;
+            const cachedTitle = window.formStructuresCache[formKey]?.title || 'Submissions';
+            document.getElementById('adminSubmissionsHeader').innerText = cachedTitle;
+            document.getElementById('adminSubmissionsScreen').classList.remove('hidden');
+            
+            const contentDiv = document.getElementById('adminSubmissionsContent');
+            contentDiv.innerHTML = '<p class="text-center text-sm font-bold text-gray-500 mt-10">লোড হচ্ছে...</p>';
+
+            get(ref(db, `form_structures/${formKey}`)).then(formSnap => {
+                const formObj = formSnap.val() || {};
+                if (formObj.title) document.getElementById('adminSubmissionsHeader').innerText = formObj.title;
+                if(window.activeListeners['adminSub']) window.activeListeners['adminSub']();
+                
+                const listener = onValue(ref(db, `submitted_applications/${formKey}`), (snapshot) => {
+                    const data = snapshot.val();
+                    contentDiv.innerHTML = '';
+                    
+                    if(data){
+                        let subsArr = [];
+                        Object.keys(data).forEach(subKey => {
+                            const sub = data[subKey];
+                            if(sub.uniqueExpiry && sub.uniqueExpiry < Date.now()){
+                                remove(ref(db, `submitted_applications/${formKey}/${subKey}`)).catch(() => {});
+                                return;
+                            }
+                            subsArr.push({ subKey, ...sub });
+                        });
+
+                        subsArr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                        subsArr.forEach(sub => {
+                            let userAnswersHtml = '';
+                            const answersList = toArraySafe(sub.answersList);
+                            if (answersList.length > 0) {
+                                answersList.forEach(ans => {
+                                    userAnswersHtml += `<p class="whitespace-pre-wrap"><b class="text-gray-700">${escapeHTML(ans.label)}:</b> ${escapeHTML(ans.value)}</p>`;
+                                });
+                            } else if(sub.userData) {
+                                Object.keys(sub.userData).forEach(fName => {
+                                    userAnswersHtml += `<p class="whitespace-pre-wrap"><b class="text-gray-700">${escapeHTML(fName)}:</b> ${escapeHTML(sub.userData[fName])}</p>`;
+                                });
+                            } else {
+                                userAnswersHtml = `<p class="text-gray-400 italic">কোনো তথ্য নেই।</p>`;
+                            }
+
+                            let officeInputsHtml = '';
+                            let officeFieldsArr = [];
+                            const fieldsArr = toArraySafe(formObj.fields);
+                            if (fieldsArr.length > 0) {
+                                officeFieldsArr = fieldsArr.filter(f => f && f.type === 'office').map(f => f.name);
+                            } else if (formObj.officeFields) {
+                                officeFieldsArr = formObj.officeFields.split(',').map(s => s.trim()).filter(s => s.length > 0);
+                            }
+
+                            if(officeFieldsArr.length > 0) {
+                                officeFieldsArr.forEach(fName => {
+                                    const safeKey = sanitizeFirebaseKey(fName);
+                                    const currentVal = (sub.officeData && (sub.officeData[fName] ?? sub.officeData[safeKey])) || '';
+                                    officeInputsHtml += `
+                                        <div class="mt-1">
+                                            <label class="block text-[10px] font-bold text-amber-800">${escapeHTML(fName)}:</label>
+                                            <textarea data-field="${escapeHTML(safeKey)}" rows="1" class="office-input-${sub.subKey} w-full border rounded px-2 py-1 text-xs bg-white resize-y">${escapeHTML(currentVal)}</textarea>
+                                        </div>`;
+                                });
+                            }
+
+                            let isUnread = (sub.isRead === false);
+                            let serialTxt = sub.serial ? `Serial: ${sub.serial}` : `ID: ${sub.subKey.substring(0,5)}`;
+
+                            contentDiv.innerHTML += `
+                                <div class="bg-white p-3 border ${isUnread ? 'border-rose-400 shadow-md' : 'border-gray-200 shadow-sm'} rounded-lg relative transition-all">
+                                    ${isUnread ? `<span class="absolute top-2 right-2 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded font-bold animate-pulse">New</span>` : ''}
+                                    <div class="flex justify-between items-center border-b pb-2 mb-2 pr-10">
+                                        <span class="font-bold text-rose-700 text-sm bg-rose-50 px-2 py-0.5 rounded">${serialTxt}</span>
+                                        <span class="text-[10px] text-gray-500 font-bold">${sub.timestamp ? new Date(sub.timestamp).toLocaleString() : ''}</span>
+                                    </div>
+                                    <div class="text-gray-800 bg-gray-50 p-2 rounded border text-xs space-y-1 mb-2">${userAnswersHtml}</div>
+                                    ${officeInputsHtml ? `
+                                        <div class="p-2 bg-amber-50 border border-amber-200 rounded shadow-inner mb-2">
+                                            <p class="font-bold text-amber-900 text-[11px] mb-1">🏢 Office Fill Data:</p>
+                                            ${officeInputsHtml}
+                                            <button onclick="submitOfficeApplication('${formKey}', '${sub.subKey}')" class="mt-2 bg-amber-600 hover:bg-amber-700 text-white text-[10px] px-3 py-1.5 rounded font-bold w-full transition">Update Admin Data 💾</button>
+                                        </div>
+                                    ` : ''}
+                                    <div class="flex justify-between items-center text-xs pt-2 border-t border-gray-100">
+                                        ${isUnread ? `<button onclick="markAsRead('${formKey}', '${sub.subKey}')" class="text-emerald-700 bg-emerald-50 px-2 py-1 rounded font-bold border border-emerald-200">Open &amp; Mark Read ✔️</button>` : `<span></span>`}
+                                        <div class="flex gap-2">
+                                            <button onclick="generateUniqueShareLink('${formKey}', '${sub.subKey}')" class="text-blue-600 bg-blue-50 px-2 py-1 rounded font-bold border border-blue-200">Share 🔗</button>
+                                            <button onclick="deleteData('submitted_applications/${formKey}/${sub.subKey}')" class="text-red-600 bg-red-50 px-2 py-1 rounded font-bold border border-red-200">Del 🗑️</button>
+                                        </div>
+                                    </div>
+                                </div>`;
+                        });
+                    } else {
+                        contentDiv.innerHTML = `<p class="text-gray-400 text-sm font-bold text-center mt-10">কোনো অ্যাপ্লিকেশন জমা পড়েনি।</p>`;
+                    }
+                });
+                window.activeListeners['adminSub'] = listener;
+            });
+        };
+
+        window.closeAdminSubmissions = function() {
+            document.getElementById('adminSubmissionsScreen').classList.add('hidden');
+            if(window.activeListeners['adminSub']) {
+                window.activeListeners['adminSub']();
+                delete window.activeListeners['adminSub'];
+            }
+            window.currentActiveAdminFormKey = null;
+        };
+
+        window.markAsRead = function(formKey, subKey) {
+            const { ref, update } = window.fbApi;
+            update(ref(window.db, `submitted_applications/${formKey}/${subKey}`), { isRead: true });
+        };
+
+        // --- Dynamic Application Form Renderer ---
+        window.renderActiveForm = function(formKey) {
+            if (!window.db || !window.fbApi) {
+                alert('⚠️ সার্ভারের সাথে সংযোগ নেই। ইন্টারনেট চেক করুন!');
+                return;
+            }
+            const { ref, get } = window.fbApi;
+            const container = document.getElementById('activeFormContainer');
+            container.classList.remove('hidden');
+            container.innerHTML = '<div class="max-w-md mx-auto mt-10 text-center text-sm font-bold text-gray-500">ফর্ম লোড হচ্ছে... ⏳</div>';
+
+            get(ref(window.db, `form_structures/${formKey}`)).then((snapshot) => {
+                const form = snapshot.val();
+                if(!form) { 
+                    alert('⚠️ এই ফর্মটি আর পাওয়া যাচ্ছে না!');
+                    container.classList.add('hidden'); 
+                    return; 
+                }
+
+                let inputFieldsHtml = '';
+                const fieldsArr = toArraySafe(form.fields);
+
+                if (fieldsArr.length > 0) {
+                    fieldsArr.forEach(field => {
+                        if (!field || !field.name) return;
+                        if (field.type === 'mandatory') {
+                            inputFieldsHtml += `
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">${escapeHTML(field.name)} <span class="text-red-500">*</span></label>
+                                    <textarea data-userfield="${escapeHTML(field.name)}" data-required="true" rows="2" class="user-dynamic-input w-full border rounded px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-orange-400 focus:outline-none resize-y"></textarea>
+                                </div>`;
+                        } else if (field.type === 'optional') {
+                            inputFieldsHtml += `
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-1">${escapeHTML(field.name)} <span class="text-gray-400 text-[10px] font-normal">(ঐচ্ছিক)</span></label>
+                                    <textarea data-userfield="${escapeHTML(field.name)}" data-required="false" placeholder=" " rows="1" class="user-dynamic-input w-full border rounded px-3 py-1.5 text-xs bg-slate-50 focus:ring-2 focus:ring-blue-300 focus:outline-none resize-y"></textarea>
+                                </div>`;
+                        } else if (field.type === 'select_mandatory' || field.type === 'select_optional') {
+                            const isReq = field.type === 'select_mandatory';
+                            const opts = toArraySafe(field.options);
+                            let optionsHtml = `<option value="">-- একটি অপশন বেছে নিন (${opts.length}টি থেকে) --</option>`;
+                            opts.forEach(opt => {
+                                optionsHtml += `<option value="${escapeHTML(opt)}">${escapeHTML(opt)}</option>`;
+                            });
+                            inputFieldsHtml += `
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">
+                                        ${escapeHTML(field.name)}
+                                        ${isReq ? '<span class="text-red-500">*</span>' : '<span class="text-gray-400 text-[10px] font-normal">(ঐচ্ছিক)</span>'}
+                                    </label>
+                                    <select data-userfield="${escapeHTML(field.name)}" data-required="${isReq ? 'true' : 'false'}" class="user-dynamic-input w-full border rounded px-3 py-2 text-xs bg-white focus:ring-2 focus:ring-orange-400 focus:outline-none">
+                                        ${optionsHtml}
+                                    </select>
+                                </div>`;
+                        }
+                    });
+                } else {
+                    if (form.mandatoryFields) {
+                        form.mandatoryFields.split(',').map(s => s.trim()).filter(Boolean).forEach(fName => {
+                            inputFieldsHtml += `
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">${escapeHTML(fName)} <span class="text-red-500">*</span></label>
+                                    <textarea data-userfield="${escapeHTML(fName)}" data-required="true" rows="2" class="user-dynamic-input w-full border rounded px-3 py-1.5 text-xs bg-white focus:ring-2 focus:ring-orange-400 focus:outline-none resize-y"></textarea>
+                                </div>`;
+                        });
+                    }
+                    if (form.optionalFields) {
+                        form.optionalFields.split(',').map(s => s.trim()).filter(Boolean).forEach(fName => {
+                            inputFieldsHtml += `
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-600 mb-1">${escapeHTML(fName)} <span class="text-gray-400 text-[10px] font-normal">(ঐচ্ছিক)</span></label>
+                                    <textarea data-userfield="${escapeHTML(fName)}" data-required="false" placeholder="না লিখলেও চলবে..." rows="1" class="user-dynamic-input w-full border rounded px-3 py-1.5 text-xs bg-slate-50 focus:ring-2 focus:ring-blue-300 focus:outline-none resize-y"></textarea>
+                                </div>`;
+                        });
+                    }
+                }
+
+                let isNew = form.timestamp && (Date.now() - form.timestamp < 86400000);
+
+                container.innerHTML = `
+                    <div class="space-y-4 bg-orange-50 p-4 rounded-xl border border-orange-200 shadow-md relative mt-4 mb-10 max-w-md mx-auto">
+                        ${isNew ? `<span class="absolute -top-3 -right-2 bg-red-500 text-white text-[10px] px-2 py-1 rounded-full font-bold animate-pulse shadow">NEW FORM</span>` : ''}
+                        <div class="flex justify-between items-center border-b border-orange-200 pb-2">
+                           <h3 class="font-bold text-lg text-orange-800 pr-4">${escapeHTML(form.title)}</h3>
+                           <button type="button" onclick="document.getElementById('activeFormContainer').classList.add('hidden')" class="text-red-600 font-bold text-xl hover:scale-110 transition shrink-0">❌</button>
+                        </div>
+                        
+                        ${form.description ? `<p class="text-xs text-gray-700 bg-white p-3 rounded-lg border shadow-sm whitespace-pre-wrap leading-relaxed">${escapeHTML(form.description)}</p>` : ''}
+                        
+                        <div id="dynamicInputsWrapper" class="space-y-3 pt-2">${inputFieldsHtml || '<p class="text-xs text-gray-400">কোনো ইনপুট ফিল্ড নেই।</p>'}</div>
+                        
+                        ${form.expiryDate ? `<p class="text-[10px] text-red-600 font-bold bg-red-50 p-2 rounded-lg border border-red-100 inline-block">⏳ শেষ তারিখ: ${escapeHTML(form.expiryDate)}</p>` : ''}
+                        
+                        <button id="submitAppBtn" type="button" onclick="submitUserApplication('${formKey}')" class="w-full mt-4 bg-orange-600 hover:bg-orange-700 disabled:bg-gray-400 text-white font-bold py-3 rounded-lg text-sm shadow-md transition">Submit Application ✉️</button>
+                    </div>`;
+                container.scrollTop = 0;
+            }).catch((err) => {
+                container.classList.add('hidden');
+                alert('❌ ফর্ম লোড করা যায়নি: ' + err.message);
+            });
+        };
+
+        window.submitUserApplication = async function(formKey) {
+            if (!navigator.onLine || !window.db || !window.fbApi) {
+                alert('⚠️ অ্যাপ্লিকেশন সাবমিট করতে ইন্টারনেট সংযোগ প্রয়োজন!');
+                return;
+            }
+            const { ref, get, set, push } = window.fbApi;
+            const inputs = document.querySelectorAll('#activeFormContainer .user-dynamic-input');
+            let dataPayload = {};
+            let answersList = [];
+            let missingRequired = false;
+
+            inputs.forEach(input => {
+                const fName = input.getAttribute('data-userfield') || 'Field';
+                const fVal = (input.value || '').trim();
+                const isRequired = input.getAttribute('data-required') === 'true';
+
+                if(isRequired && !fVal) {
+                    missingRequired = true;
+                    input.classList.add('border-red-500', 'bg-red-50');
+                } else {
+                    input.classList.remove('border-red-500', 'bg-red-50');
+                    if(fVal) {
+                        dataPayload[sanitizeFirebaseKey(fName)] = fVal;
+                        answersList.push({ label: fName, value: fVal });
+                    }
+                }
+            });
+
+            if(missingRequired) { 
+                alert('❌ লাল চিহ্নিত আবশ্যিক ফিল্ডগুলি পূরণ বা অপশন বাছাই করা বাধ্যতামূলক!'); 
+                return; 
+            }
+
+            const btn = document.getElementById('submitAppBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'সাবমিট হচ্ছে... ⏳';
+            }
+
+            try {
+                let currentNum = 0;
+                try {
+                    const snap = await get(ref(window.db, `form_structures/${formKey}/serialCounter`));
+                    currentNum = snap.val() || 0;
+                } catch (e) { console.warn('Serial read fallback:', e); }
+
+                const nextNum = currentNum + 1;
+                const formattedSerial = String(nextNum).padStart(8, '0');
+
+                set(ref(window.db, `form_structures/${formKey}/serialCounter`), nextNum).catch(() => {});
+
+                await push(ref(window.db, `submitted_applications/${formKey}`), { 
+                    userData: dataPayload,
+                    answersList: answersList,
+                    timestamp: Date.now(),
+                    serial: formattedSerial,
+                    isRead: false
+                });
+
+                alert('✓ অ্যাপ্লিকেশনটি সফলভাবে রিসিভ সেকশনে পাঠানো হয়েছে!');
+                document.getElementById('activeFormContainer').classList.add('hidden');
+            } catch (err) {
+                console.error('Submit error:', err);
+                alert('❌ সাবমিট করা যায়নি! আবার চেষ্টা করুন।\n' + (err.message || ''));
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = 'Submit Application ✉️';
+                }
+            }
+        };
+
+        window.submitOfficeApplication = function(formKey, subKey) {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, update } = window.fbApi;
+            const inputs = document.querySelectorAll(`.office-input-${subKey}`);
+            let officePayload = {};
+
+            inputs.forEach(input => {
+                const fName = sanitizeFirebaseKey(input.getAttribute('data-field'));
+                officePayload[fName] = input.value.trim();
+            });
+
+            update(ref(window.db, `submitted_applications/${formKey}/${subKey}`), { 
+                officeData: officePayload 
+            }).then(() => {
+                alert('✓ অফিস ডাটা আপডেট সফল হয়েছে!');
+            });
+        };
+
+        // --- Admin Multiple Choice Field Builder ---
+        window.toggleAdminOptionsBox = function() {
+            const type = document.getElementById('adminFieldType').value;
+            const box = document.getElementById('adminOptionsBox');
+            if (type === 'select_mandatory' || type === 'select_optional') {
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        };
+
+        window.renderTempOptionsList = function() {
+            const list = document.getElementById('tempOptionsList');
+            const badge = document.getElementById('optionCountBadge');
+            badge.innerText = `${window.tempFieldOptions.length} / 20`;
+            list.innerHTML = '';
+            window.tempFieldOptions.forEach((opt, i) => {
+                list.innerHTML += `
+                    <span class="inline-flex items-center gap-1 bg-white border border-blue-300 text-blue-900 px-2 py-0.5 rounded-full text-[10px] font-bold">
+                        ${i + 1}. ${escapeHTML(opt)}
+                        <button type="button" onclick="removeTempOption(${i})" class="text-red-500 font-bold ml-0.5">✖</button>
+                    </span>`;
+            });
+        };
+
+        window.addSingleOption = function() {
+            const input = document.getElementById('singleOptionInput');
+            const val = input.value.trim();
+            if (!val) return;
+            if (window.tempFieldOptions.length >= 20) {
+                alert('⚠️ সর্বোচ্চ ২০টি অপশন যোগ করা যাবে!');
+                return;
+            }
+            window.tempFieldOptions.push(val);
+            input.value = '';
+            renderTempOptionsList();
+        };
+
+        window.addBulkOptions = function() {
+            const ta = document.getElementById('bulkOptionsInput');
+            const raw = ta.value.trim();
+            if (!raw) return;
+            const items = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            for (const item of items) {
+                if (window.tempFieldOptions.length >= 20) {
+                    alert('⚠️ সর্বোচ্চ ২০টি অপশন পর্যন্ত নেওয়া হয়েছে!');
+                    break;
+                }
+                window.tempFieldOptions.push(item);
+            }
+            ta.value = '';
+            renderTempOptionsList();
+        };
+
+        window.removeTempOption = function(idx) {
+            window.tempFieldOptions.splice(idx, 1);
+            renderTempOptionsList();
+        };
+
+        window.addFormField = function() {
+            const name = document.getElementById('adminFieldName').value.trim();
+            const type = document.getElementById('adminFieldType').value;
+            if(!name) { alert('দয়া করে ফিল্ডের নাম লিখুন!'); return; }
+
+            if (type === 'select_mandatory' || type === 'select_optional') {
+                if (document.getElementById('singleOptionInput').value.trim()) addSingleOption();
+                if (document.getElementById('bulkOptionsInput').value.trim()) addBulkOptions();
+
+                if (window.tempFieldOptions.length < 2) {
+                    alert('একাধিক অপশন ফিল্ডের জন্য অন্তত ২টি (যেমন ১০-২০টি) অপশন যোগ করুন!');
+                    return;
+                }
+                window.tempFormFields.push({ name, type, options: [...window.tempFieldOptions] });
+                window.tempFieldOptions = [];
+                renderTempOptionsList();
+            } else {
+                window.tempFormFields.push({ name, type });
+            }
+
+            document.getElementById('adminFieldName').value = '';
+            renderAdminFormFields();
+        };
+
+        window.removeFormField = function(index) {
+            window.tempFormFields.splice(index, 1);
+            renderAdminFormFields();
+        };
+
+        window.moveFormField = function(index, direction) {
+            if(direction === -1 && index > 0) {
+                const temp = window.tempFormFields[index-1];
+                window.tempFormFields[index-1] = window.tempFormFields[index];
+                window.tempFormFields[index] = temp;
+            } else if (direction === 1 && index < window.tempFormFields.length - 1) {
+                const temp = window.tempFormFields[index+1];
+                window.tempFormFields[index+1] = window.tempFormFields[index];
+                window.tempFormFields[index] = temp;
+            }
+            renderAdminFormFields();
+        };
+
+        window.renderAdminFormFields = function() {
+            const container = document.getElementById('dynamicAdminFields');
+            container.innerHTML = '';
+            window.tempFormFields.forEach((field, index) => {
+                let typeColor = 'bg-emerald-100 text-emerald-800';
+                let typeText = 'আবশ্যিক';
+                if (field.type === 'optional') { typeColor = 'bg-sky-100 text-sky-800'; typeText = 'ঐচ্ছিক'; }
+                else if (field.type === 'office') { typeColor = 'bg-amber-100 text-amber-800'; typeText = 'অফিস'; }
+                else if (field.type === 'select_mandatory') { typeColor = 'bg-indigo-100 text-indigo-800'; typeText = `অপশন বাছাই (${field.options?.length || 0}টি) - আবশ্যিক`; }
+                else if (field.type === 'select_optional') { typeColor = 'bg-purple-100 text-purple-800'; typeText = `অপশন বাছাই (${field.options?.length || 0}টি) - ঐচ্ছিক`; }
+
+                container.innerHTML += `
+                    <div class="flex justify-between items-center bg-white p-2 border rounded shadow-sm text-xs">
+                        <div class="flex flex-wrap items-center gap-1.5 pr-2">
+                            <span class="font-bold text-gray-700">${escapeHTML(field.name)}</span>
+                            <span class="${typeColor} px-1.5 py-0.5 rounded text-[10px] font-bold">${typeText}</span>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="moveFormField(${index}, -1)" class="bg-gray-100 hover:bg-gray-200 border px-1.5 py-1 rounded" title="উপরে তুলুন">⬆️</button>
+                            <button onclick="moveFormField(${index}, 1)" class="bg-gray-100 hover:bg-gray-200 border px-1.5 py-1 rounded" title="নিচে নামান">⬇️</button>
+                            <button onclick="removeFormField(${index})" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded shadow-sm" title="ডিলিট করুন">❌</button>
+                        </div>
+                    </div>`;
+            });
+        };
+
+        window.createApplicationForm = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, push } = window.fbApi;
+            const title = document.getElementById('formTitle').value.trim();
+            const expiryDate = document.getElementById('formExpiryDate').value;
+            const desc = document.getElementById('formDescription').value.trim();
+            
+            if(!title || window.tempFormFields.length === 0) {
+                alert('ফর্মের শিরোনাম এবং অন্তত একটি ফিল্ড দেওয়া বাধ্যতামূলক!'); return;
+            }
+
+            push(ref(window.db, 'form_structures'), { 
+                title, 
+                fields: window.tempFormFields, 
+                expiryDate: expiryDate || null,
+                description: desc || null,
+                timestamp: Date.now(),
+                serialCounter: 0 
+            }).then(() => {
+                alert('✨ পাবলিস্ট হয়ে গেছে! 🚀');
+                document.getElementById('formTitle').value = '';
+                document.getElementById('formExpiryDate').value = '';
+                document.getElementById('formDescription').value = '';
+                window.tempFormFields = [];
+                window.tempFieldOptions = [];
+                renderTempOptionsList();
+                renderAdminFormFields();
+            });
+        };
+
+        // --- Common Office Actions ---
+        window.deleteData = function(path) {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, remove } = window.fbApi;
+            if(confirm('আপনি কি নিশ্চিত এটি ডিলিট করতে চান?')) remove(ref(window.db, path));
+        };
+
+        window.deleteFormStructure = function(key) {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, remove } = window.fbApi;
+            if(confirm('নিশ্চিত ডিলিট করবেন? এতে এই ফর্মের সমস্ত সাবমিশনও মুছে যাবে।')) {
+                remove(ref(window.db, `form_structures/${key}`));
+                remove(ref(window.db, `submitted_applications/${key}`));
+            }
+        };
+
+        window.addCustomTool = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, push } = window.fbApi;
+            const title = document.getElementById('toolTitle').value.trim();
+            const category = document.getElementById('toolCategory').value || 'tool';
+            const guide = document.getElementById('toolGuide').value.trim();
+            const officeOnly = document.getElementById('toolOfficeOnly').checked;
+            const code = document.getElementById('toolCode').value.trim();
+            if(!title || !code) return;
+            push(ref(window.db, 'tools'), { title, category, guide, officeOnly, code }).then(() => {
+                const modeLabel = officeOnly ? ' (🔒 Office Only)' : '';
+                alert((category === 'game' ? '🎮 Live Game Published!' : '🚀 Live Web Tool Published!') + modeLabel);
+                document.getElementById('toolTitle').value = '';
+                document.getElementById('toolCategory').value = 'tool';
+                document.getElementById('toolGuide').value = '';
+                document.getElementById('toolOfficeOnly').checked = false;
+                document.getElementById('toolCode').value = '';
+            });
+        };
+
+        window.publishLink = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, push } = window.fbApi;
+            const title = document.getElementById('linkTitle').value.trim();
+            const url = document.getElementById('linkUrl').value.trim();
+            if(!title || !url) return;
+            push(ref(window.db, 'links'), { title, url });
+            document.getElementById('linkTitle').value = '';
+            document.getElementById('linkUrl').value = '';
+        };
+
+        window.updateScrollTag = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, set } = window.fbApi;
+            const txt = document.getElementById('scrollTagInput').value.trim();
+            set(ref(window.db, 'system_control/scroll_tag'), txt);
+            document.getElementById('scrollTagInput').value = '';
+        };
+
+        window.updateNoticeBoard = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, set } = window.fbApi;
+            const txt = document.getElementById('noticeInput').value.trim();
+            set(ref(window.db, 'system_control/notice_board'), txt);
+            document.getElementById('noticeInput').value = '';
+        };
+
+        window.publishEvent = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, push } = window.fbApi;
+            const title = document.getElementById('eventTitle').value.trim();
+            const desc = document.getElementById('eventDescription').value.trim();
+            const ldate = document.getElementById('eventLastDate').value;
+            if(!title || !ldate) { alert('শিরোনাম এবং শেষ তারিখ আবশ্যক!'); return; }
+            push(ref(window.db, 'events'), { title, description: desc, lastDate: ldate, timestamp: Date.now() });
+            document.getElementById('eventTitle').value = '';
+            document.getElementById('eventDescription').value = '';
+        };
+
+        window.triggerForceStop = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, set } = window.fbApi;
+            const hrs = Math.min(24, Math.max(1, parseInt(document.getElementById('forceStopHours').value) || 1));
+            set(ref(window.db, 'system_control/force_stop'), { untilTimestamp: Date.now() + (hrs * 60 * 60 * 1000) });
+            alert(`🛑 অ্যাপটি ${hrs} ঘণ্টার জন্য বন্ধ করা হয়েছে।`);
+        };
+
+        // --- Deep Linking ---
+        window.generateUniqueShareLink = function(formKey, subKey) {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, update } = window.fbApi;
+            const expiryTarget = Date.now() + (100 * 24 * 60 * 60 * 1000); 
+            update(ref(window.db, `submitted_applications/${formKey}/${subKey}`), { uniqueExpiry: expiryTarget });
+            const deepLink = `${window.location.origin}${window.location.pathname}?form=${formKey}&sub=${subKey}`;
+            navigator.clipboard.writeText(deepLink);
+            alert(`🔗 ১০০ দিনের ভ্যালিড লিংক কপি হয়েছে:\n${deepLink}`);
+        };
+
+        window.shareEventLink = function(eventKey) {
+            const deepLink = `${window.location.origin}${window.location.pathname}?event=${eventKey}`;
+            navigator.clipboard.writeText(deepLink);
+            alert(`🔗 ইভেন্ট লিংক কপি হয়েছে:\n${deepLink}`);
+        };
+
+        window.shareAppForm = function(formKey) {
+            const deepLink = `${window.location.origin}${window.location.pathname}?openForm=${formKey}`;
+            navigator.clipboard.writeText(deepLink);
+            alert(`🔗 অ্যাপ্লিকেশন ফর্মের লিংক কপি হয়েছে:\n${deepLink}`);
+        };
+
+        // --- List Pad ---
+        function syncListPadTabs() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, onValue } = window.fbApi;
+            if (window.activeListeners['listpadTabs']) window.activeListeners['listpadTabs']();
+
+            window.activeListeners['listpadTabs'] = onValue(ref(window.db, 'listpad'), (snapshot) => {
+                const data = snapshot.val() || {};
+                window.listPadCache = data;
+                const tabs = document.getElementById('padPageTabs');
+                tabs.innerHTML = '';
+                Object.keys(data).forEach(key => {
+                    tabs.innerHTML += `<button data-pagekey="${key}" onclick="selectPadPage('${key}')" class="px-3 py-1.5 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 shrink-0 font-bold shadow-sm border border-purple-200">📄 ${escapeHTML(data[key].title)}</button>`;
+                });
+                searchPadPages();
+            });
+        }
+
+        window.createNewPadPage = function() {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, push } = window.fbApi;
+            const title = document.getElementById('newPageTitle').value.trim();
+            if(!title) return;
+            push(ref(window.db, 'listpad'), { title: title, items: {} });
+            document.getElementById('newPageTitle').value = '';
+        };
+
+        window.selectPadPage = function(pageKey) {
+            if(!window.isOfficeMember || !window.db) return;
+            const { ref, onValue } = window.fbApi;
+            window.activePadPageKey = pageKey;
+            document.getElementById('activePadPageArea').classList.remove('hidden');
+
+            if (window.activeListeners['activePadPage']) {
+                window.activeListeners['activePadPage']();
+            }
+
+            window.activeListeners['activePadPage'] = onValue(ref(window.db, `listpad/${pageKey}`), (snapshot) => {
+                const page = snapshot.val();
+                if(!page) { document.getElementById('activePadPageArea').classList.add('hidden'); return; }
+                document.getElementById('activePageHeaderTitle').innerText = `📄 ${page.title}`;
+                renderPadItems(page.items || {});
+                searchPadItems();
+                if (window.pendingEditItemKey) {
+                    const targetKey = window.pendingEditItemKey;
+                    window.pendingEditItemKey = null;
+                    startEditPadLine(pageKey, targetKey);
+                }
+            });
+        };
+
+        function renderPadItems(items) {
+            const list = document.getElementById('padItemsList');
+            const query = document.getElementById('padItemSearch').value.trim();
+            list.innerHTML = '';
+            Object.keys(items).forEach(key => {
+                const itemText = items[key].text || '';
+                const li = document.createElement('li');
+                li.className = 'bg-white p-2 rounded border border-gray-200 text-xs shadow-sm space-y-2';
+                li.setAttribute('data-itemkey', key);
+                li.setAttribute('data-rawtext', itemText);
+
+                li.innerHTML = `
+                    <div class="flex justify-between items-start gap-2 view-mode">
+                        <span class="break-all list-line-text whitespace-pre-wrap flex-grow">${highlightText(itemText, query)}</span>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="startEditPadLine('${window.activePadPageKey}', '${key}')" class="text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-bold border border-blue-200" title="এডিট করুন">✏️</button>
+                            <button onclick="deleteData('listpad/${window.activePadPageKey}/items/${key}')" class="text-red-500 bg-red-50 px-2 py-0.5 rounded font-bold border border-red-100" title="ডিলিট করুন">❌</button>
+                        </div>
+                    </div>
+                    <div class="hidden edit-mode space-y-1.5">
+                        <textarea rows="2" class="edit-line-textarea w-full border rounded px-2 py-1 text-xs focus:ring-2 focus:ring-purple-400 focus:outline-none"></textarea>
+                        <div class="flex justify-end gap-1.5">
+                            <button onclick="cancelEditPadLine(this)" class="bg-gray-200 text-gray-700 px-2.5 py-1 rounded font-bold text-[11px]">বাতিল</button>
+                            <button onclick="saveEditPadLine('${window.activePadPageKey}', '${key}', this)" class="bg-emerald-600 text-white px-2.5 py-1 rounded font-bold text-[11px]">সেভ 💾</button>
+                        </div>
+                    </div>`;
+                list.appendChild(li);
+            });
+        }
+
+        window.startEditPadLine = function(pageKey, itemKey) {
+            const li = document.querySelector(`#padItemsList li[data-itemkey="${itemKey}"]`);
+            if (!li) return;
+            const raw = li.getAttribute('data-rawtext') || '';
+            li.querySelector('.view-mode').classList.add('hidden');
+            const editDiv = li.querySelector('.edit-mode');
+            editDiv.classList.remove('hidden');
+            const ta = editDiv.querySelector('.edit-line-textarea');
+            ta.value = raw;
+            ta.focus();
+            li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+
+        window.cancelEditPadLine = function(btn) {
+            const li = btn.closest('li');
+            li.querySelector('.edit-mode').classList.add('hidden');
+            li.querySelector('.view-mode').classList.remove('hidden');
+        };
+
+        window.saveEditPadLine = function(pageKey, itemKey, btn) {
+            if (!window.isOfficeMember || !window.db) return;
+            const { ref, update } = window.fbApi;
+            const li = btn.closest('li');
+            const newText = li.querySelector('.edit-line-textarea').value.trim();
+            if (!newText) {
+                alert('লাইনটি খালি রাখা যাবে না!');
+                return;
+            }
+            update(ref(window.db, `listpad/${pageKey}/items/${itemKey}`), { text: newText });
+        };
+
+        window.addPadLine = function() {
+            if(!window.isOfficeMember || !window.activePadPageKey || !window.db) return;
+            const { ref, get, push } = window.fbApi;
+            const text = document.getElementById('newPadLineInput').value.trim();
+            if(!text) return;
+            get(ref(window.db, `listpad/${window.activePadPageKey}/items`)).then((snapshot) => {
+                const items = snapshot.val() || {};
+                let matchExists = false;
+                Object.keys(items).forEach(k => { if(items[k].text.toLowerCase() === text.toLowerCase()) matchExists = true; });
+                if(matchExists) {
+                    const warning = document.getElementById('duplicateWarning');
+                    warning.classList.remove('hidden');
+                    setTimeout(() => warning.classList.add('hidden'), 4000);
+                } else {
+                    push(ref(window.db, `listpad/${window.activePadPageKey}/items`), { text: text });
+                    document.getElementById('newPadLineInput').value = '';
+                }
+            });
+        };
+
+        window.copyFullPadPage = function() {
+            const visibleLines = document.querySelectorAll('#padItemsList li:not(.hidden)');
+            let buffer = [];
+            visibleLines.forEach(li => buffer.push(li.getAttribute('data-rawtext') || ''));
+            navigator.clipboard.writeText(buffer.join('\n\n')); 
+            alert('✓ পেজের সমস্ত লাইন কপি করা হয়েছে!');
+        };
+
+        window.deleteFullPadPage = function() {
+            if(window.activePadPageKey && window.isOfficeMember && window.db) {
+                const { ref, remove } = window.fbApi;
+                if(confirm('পুরো পেজটি কি মুছে ফেলতে চান?')) {
+                    remove(ref(window.db, `listpad/${window.activePadPageKey}`)).then(() => {
+                        window.activePadPageKey = null;
+                        document.getElementById('activePadPageArea').classList.add('hidden');
+                    });
+                }
+            }
+        };
+
+        window.searchPadItems = function() {
+            const q = document.getElementById('padItemSearch').value.trim().toLowerCase();
+            document.querySelectorAll('#padItemsList li').forEach(li => {
+                const raw = li.getAttribute('data-rawtext') || '';
+                const textEl = li.querySelector('.list-line-text');
+                if(!q || raw.toLowerCase().includes(q)) {
+                    li.classList.remove('hidden');
+                    if (textEl) textEl.innerHTML = highlightText(raw, q);
+                } else {
+                    li.classList.add('hidden');
+                }
+            });
+        };
+
+        window.searchPadPages = function() {
+            const q = document.getElementById('padPageSearch').value.trim().toLowerCase();
+            document.querySelectorAll('#padPageTabs button').forEach(btn => {
+                if(!q || btn.innerText.toLowerCase().includes(q)) btn.classList.remove('hidden');
+                else btn.classList.add('hidden');
+            });
+
+            const resultsBox = document.getElementById('globalPadSearchResults');
+            const resultsList = document.getElementById('globalPadSearchList');
+            if (!q) {
+                resultsBox.classList.add('hidden');
+                resultsList.innerHTML = '';
+                return;
+            }
+
+            resultsList.innerHTML = '';
+            let matchCount = 0;
+            Object.keys(window.listPadCache || {}).forEach(pageKey => {
+                const page = window.listPadCache[pageKey];
+                const items = page.items || {};
+                Object.keys(items).forEach(itemKey => {
+                    const txt = items[itemKey].text || '';
+                    if (txt.toLowerCase().includes(q)) {
+                        matchCount++;
+                        const li = document.createElement('li');
+                        li.className = 'bg-white p-2 rounded border border-purple-200 text-xs flex justify-between items-start gap-2';
+                        li.innerHTML = `
+                            <div class="flex-grow min-w-0">
+                                <span class="text-[10px] font-bold text-purple-700 block mb-0.5">📄 ${escapeHTML(page.title)}</span>
+                                <span class="whitespace-pre-wrap break-all">${highlightText(txt, q)}</span>
+                            </div>
+                            <button onclick="openAndEditPadMatch('${pageKey}', '${itemKey}')" class="bg-purple-600 text-white px-2 py-1 rounded text-[10px] font-bold shrink-0">খুলুন / এডিট ✏️</button>`;
+                        resultsList.appendChild(li);
+                    }
+                });
+            });
+
+            resultsBox.classList.toggle('hidden', matchCount === 0);
+        };
+
+        window.openAndEditPadMatch = function(pageKey, itemKey) {
+            window.pendingEditItemKey = itemKey;
+            selectPadPage(pageKey);
+        };
+
+        // --- Deep Link Handler ---
+        async function checkIncomingDeepLinks() {
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const fKey = urlParams.get('form');
+                const sKey = urlParams.get('sub');
+                const eKey = urlParams.get('event');
+                const openFormKey = urlParams.get('openForm');
+                const toolKey = urlParams.get('tool');
+
+                if (toolKey) {
+                    if (window.toolsDataCache[toolKey]) {
+                        if (window.toolsDataCache[toolKey].officeOnly && !window.isOfficeMember) {
+                            alert('🔒 এই টুল বা গেমটি শুধুমাত্র অফিস রুমের মেম্বারদের জন্য সংরক্ষিত!');
+                            return false;
+                        }
+                        switchTab('toolsTab');
+                        openFullTool(toolKey);
+                        return true;
+                    }
+                    if (window.db && window.fbApi) {
+                        const { ref, get } = window.fbApi;
+                        const snap = await get(ref(window.db, `tools/${toolKey}`));
+                        if (snap.val()) {
+                            window.toolsDataCache[toolKey] = snap.val();
+                            if (snap.val().officeOnly && !window.isOfficeMember) {
+                                alert('🔒 এই টুল বা গেমটি শুধুমাত্র অফিস রুমের মেম্বারদের জন্য সংরক্ষিত!');
+                                return false;
+                            }
+                            switchTab('toolsTab');
+                            openFullTool(toolKey);
+                            return true;
+                        }
+                    }
+                    alert('⚠️ এই টুল বা গেমটি পাওয়া যায়নি বা ডিলিট করা হয়েছে!');
+                    return false;
+                }
+
+                if (!window.db || !window.fbApi) return false;
+                const { ref, get } = window.fbApi;
+
+                if(fKey && sKey) {
+                    const snapshot = await get(ref(window.db, `submitted_applications/${fKey}/${sKey}`));
+                    const data = snapshot.val();
+                    if(data) {
+                        document.getElementById('appContainer').classList.add('hidden');
+                        document.getElementById('deepLinkContainer').classList.remove('hidden');
+                        document.getElementById('deepLinkHeader').innerHTML = '📄 Application Record';
+                        let deepHtml = '';
+                        if(data.serial) deepHtml += `<span class="bg-rose-100 text-rose-800 px-2 py-1 rounded font-bold">Serial: ${data.serial}</span>\n\n`;
+                        const answersList = toArraySafe(data.answersList);
+                        if (answersList.length > 0) {
+                            answersList.forEach(ans => {
+                                deepHtml += `<b class="text-blue-700">${escapeHTML(ans.label)}:</b>\n${escapeHTML(ans.value)}\n\n`;
+                            });
+                        } else if(data.userData){
+                            Object.keys(data.userData).forEach(k => {
+                                deepHtml += `<b class="text-blue-700">${escapeHTML(k)}:</b>\n${escapeHTML(data.userData[k])}\n\n`;
+                            });
+                        }
+                        if(data.officeData){
+                            deepHtml += `\n<span class="bg-amber-100 px-2 py-1 rounded border border-amber-300">🏢 Office Updates</span>\n`;
+                            Object.keys(data.officeData).forEach(k => {
+                                deepHtml += `<b class="text-amber-800">${escapeHTML(k)}:</b>\n${escapeHTML(data.officeData[k])}\n\n`;
+                            });
+                        }
+                        document.getElementById('deepLinkContent').innerHTML = deepHtml;
+                        return true;
+                    } else alert('⚠️ লিংকটির মেয়াদ শেষ হয়ে গেছে বা ডিলিট করা হয়েছে!');
+                } 
+                else if (eKey) {
+                    const snapshot = await get(ref(window.db, `events/${eKey}`));
+                    const data = snapshot.val();
+                    if(data) {
+                        document.getElementById('appContainer').classList.add('hidden');
+                        document.getElementById('deepLinkContainer').classList.remove('hidden');
+                        document.getElementById('deepLinkHeader').innerHTML = '📅 Event Details';
+                        let deepHtml = `<b class="text-xl text-blue-700">${escapeHTML(data.title)}</b>\n\n`;
+                        deepHtml += `${escapeHTML(data.description)}\n\n`;
+                        deepHtml += `<span class="bg-red-100 text-red-700 px-2 py-1 rounded font-bold">শেষ তারিখ: ${escapeHTML(data.lastDate)}</span>`;
+                        document.getElementById('deepLinkContent').innerHTML = deepHtml;
+                        return true;
+                    } else alert('⚠️ এই ইভেন্টটি আর উপস্থিত নেই!');
+                }
+                else if (openFormKey) {
+                    switchTab('mainTab');
+                    showMainSub('subApplication');
+                    renderActiveForm(openFormKey);
+                    return true;
+                }
+            } catch (e) { console.error(e); }
+            return false;
+        }
+
+        window.closeDeepLinkView = function() {
+            document.getElementById('deepLinkContainer').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            window.history.pushState({}, document.title, window.location.pathname);
+            goToHomeMenu();
+        };
+
+        // --- App Bootstrap (WatermelonDB Offline First + Launcher Menu Screen Default) ---
+        async function bootstrapApp() {
+            refreshUsernameUI();
+            if(localStorage.getItem('_office_token') === 'auth_v1_8cf7a2') {
+                window.isOfficeMember = true;
+                document.getElementById('navListPad').classList.remove('hidden');
+                document.getElementById('navOfficeRoom').classList.remove('hidden');
+                refreshUsernameUI();
+            }
+
+            // Show Launcher Menu first so tapping Home or Tools & Games opens a separate page
+            goToHomeMenu();
+
+            // Initialize WatermelonDB and load offline tools immediately
+            await initWatermelonDB();
+            let offlineTools = await loadToolsFromWatermelon();
+            if (!offlineTools || Object.keys(offlineTools).length === 0) {
+                offlineTools = await idbLoadTools();
+            }
+            if (offlineTools && Object.keys(offlineTools).length > 0) {
+                window.toolsDataCache = offlineTools;
+                renderToolsUI(offlineTools);
+            } else {
+                renderToolsUI({});
+            }
+
+            // Load Firebase dynamically so offline boot never crashes
+            try {
+                const fbAppMod = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js");
+                const fbDbMod = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js");
+
+                const firebaseConfig = {
+                    apiKey: "AIzaSyDbFaMS-WtEYho-rUG1b1YNnfcE44u3VXI",
+                    authDomain: "your-choice-4b2aa.firebaseapp.com",
+                    databaseURL: "https://your-choice-4b2aa-default-rtdb.firebaseio.com",
+                    projectId: "your-choice-4b2aa",
+                    storageBucket: "your-choice-4b2aa.firebasestorage.app",
+                    messagingSenderId: "287190219191",
+                    appId: "1:287190219191:web:11eaa0f3afc82651521032",
+                    measurementId: "G-RGTNKR4LZ8"
+                };
+
+                const app = fbAppMod.initializeApp(firebaseConfig);
+                window.db = fbDbMod.getDatabase(app);
+                window.fbApi = fbDbMod;
+
+                setupLiveListeners();
+            } catch (err) {
+                console.warn('Firebase offline/unreachable — running with WatermelonDB offline tools:', err);
+            }
+
+            await checkIncomingDeepLinks();
+        }
+
+        bootstrapApp();
+    </script>
+</body>
+</html>
